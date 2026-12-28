@@ -527,3 +527,21 @@ The immediate objective is to create a beautiful, responsive, functional homepag
 Make every development milestone stable before moving forward.
 
 **Build smart. Keep it simple. Verify everything. Create real value for Filipino consumers.**
+
+---
+
+## 13. Git Commit Quality Requirements
+
+For every future GitHub push:
+
+1. Inspect all modified files.
+2. Review the changes before committing.
+3. Add meaningful comments to important code logic.
+4. Update `README.md` and `CHANGELOG.md` when appropriate.
+5. Use descriptive conventional commit messages (e.g., `feat: ...`, `docs: ...`, `fix: ...`, `chore: ...`).
+6. Never create empty commit messages.
+7. Never push unfinished or untested changes without approval.
+8. Verify that the push succeeded.
+9. Verify that Cloudflare received the new deployment.
+10. Report the commit hash and deployment status.
+
