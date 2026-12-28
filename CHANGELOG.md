@@ -2,6 +2,13 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [0.6.0] - 2026-12-28
+
+### Added
+- **Workers-Native Auth & RBAC (`lib/auth.ts`):** Added Web Crypto PBKDF2-SHA256 password hashing, SHA-256 session tokens, HTTP-only cookies, `getCurrentUser()`, and `requireAdmin()`.
+- **Auth Endpoints & UI:** Added `/api/auth/login`, `/api/auth/logout`, `/login`, and `migrations/0005_users_and_sessions.sql`.
+- **Protected Admin Dashboard (`/admin`):** Added server-protected `app/admin/page.tsx` redirecting unauthenticated users to `/login`.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added
