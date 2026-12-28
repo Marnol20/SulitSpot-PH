@@ -1,4 +1,5 @@
 import { SAMPLE_LISTINGS, type SampleListing, type SamplePackageOption } from "@/lib/sample-listings";
+import type { BudgetTierId, TimePeriodId } from "@/lib/time-discovery";
 
 /**
  * Minimal typed subset of the Cloudflare D1 binding interface used by SulitSpot PH.
@@ -90,13 +91,23 @@ async function getD1Binding(): Promise<D1Database | null> {
 function filterFallbackListings(filters: {
   query?: string;
   categorySlug?: string;
+  subcategorySlug?: string;
+  timePeriod?: TimePeriodId;
   lguSlug?: string;
+  budgetTier?: BudgetTierId;
 }): SampleListing[] {
   const normalizedQuery = (filters.query ?? "").trim().toLowerCase();
 
   return SAMPLE_LISTINGS.filter((item) => {
     if (filters.categorySlug && item.categorySlug !== filters.categorySlug) return false;
+    if (filters.subcategorySlug && item.subcategorySlug !== filters.subcategorySlug) {
+      return false;
+    }
+    if (filters.timePeriod && !item.timePeriods.includes(filters.timePeriod)) {
+      return false;
+    }
     if (filters.lguSlug && item.lguSlug !== filters.lguSlug) return false;
+    if (filters.budgetTier && item.budgetTier !== filters.budgetTier) return false;
     if (normalizedQuery) {
       const haystack =
         `${item.title} ${item.category} ${item.locationLabel} ${item.summary}`.toLowerCase();
@@ -113,7 +124,10 @@ function filterFallbackListings(filters: {
 export async function getListings(filters: {
   query?: string;
   categorySlug?: string;
+  subcategorySlug?: string;
+  timePeriod?: TimePeriodId;
   lguSlug?: string;
+  budgetTier?: BudgetTierId;
 }): Promise<ListingQueryResult> {
   const db = await getD1Binding();
   if (!db) {
@@ -173,6 +187,8 @@ export async function getListings(filters: {
       lguType: formatLguType(row.lgu_type),
       summary: row.description,
       priceNote: formatPriceRange(row.price_min_centavos, row.price_max_centavos),
+      budgetTier: "300-500",
+      timePeriods: ["morning", "noon", "afternoon", "evening"],
       verificationLabel:
         row.is_sample === 1
           ? "Demo preview · Not a real listing"
@@ -265,6 +281,8 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailResul
         lguType: formatLguType(row.lgu_type),
         summary: row.description,
         priceNote: formatPriceRange(row.price_min_centavos, row.price_max_centavos),
+        budgetTier: "300-500",
+        timePeriods: ["morning", "noon", "afternoon", "evening"],
         verificationLabel:
           row.is_sample === 1
             ? "Demo preview · Not a real listing"

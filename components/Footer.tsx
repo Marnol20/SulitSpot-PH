@@ -1,38 +1,66 @@
+import Link from "next/link";
+
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-navy-950 text-slate-300">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-8 md:grid-cols-3">
-          <div>
-            <p className="text-base font-bold text-white">
-              SulitSpot <span className="text-accent-600">PH</span>
+    <footer className="border-t border-ocean-border/60 bg-ocean-deep text-cream/85">
+      <div className="mx-auto max-w-6xl px-4 pt-10 pb-10 sm:px-6 md:py-12 lg:px-8">
+        {/* Brand + Quick Links on mobile/tablet, clean 3-col grid on desktop */}
+        <div className="grid gap-6 divide-y divide-ocean-border/40 md:grid-cols-3 md:gap-8 md:divide-y-0">
+          <div className="pb-5 md:pb-0">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/logo.png"
+                alt="SulitSpot PH"
+                className="h-8 w-8 rounded-lg object-contain"
+              />
+              <p className="text-base font-bold text-white">
+                SulitSpot <span className="text-gold">PH</span>
+              </p>
+            </div>
+            <p className="mt-2.5 max-w-xs text-sm leading-relaxed text-cream/75">
+              Helping Filipinos discover great places, activities, local events, and fair
+              prices — starting in Cebu.
             </p>
-            <p className="mt-2 max-w-xs text-sm leading-relaxed text-slate-400">
-              A practical discovery platform helping Filipino consumers find worthwhile
-              places, activities, events, and transparent prices.
+            <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold text-gold md:hidden">
+              <Link href="/explore" className="hover:underline">
+                Explore
+              </Link>
+              <Link href="/#categories" className="hover:underline">
+                Categories
+              </Link>
+              <Link href="/#discover-by-time" className="hover:underline">
+                Anytime
+              </Link>
+              <Link href="/#coverage" className="hover:underline">
+                Destinations
+              </Link>
+            </div>
+          </div>
+
+          <div className="hidden pt-5 pb-5 md:block md:py-0">
+            <h2 className="text-sm font-semibold text-white">
+              Where We Cover
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-cream/75">
+              Starting with all 53 Cebu cities and towns (3 highly urbanized cities, 6
+              component cities, and 44 municipalities) before expanding nationwide.
             </p>
           </div>
 
-          <div>
-            <h2 className="text-sm font-semibold text-white">Initial Coverage</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              Starting with all 53 Cebu Local Government Units (3 highly urbanized cities,
-              6 component cities, and 44 municipalities) before expanding nationwide.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="text-sm font-semibold text-white">Data Transparency</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              Listings will be curated with verified sources and last-verified dates. Any
-              demo cards shown during early development are clearly labeled.
+          <div className="hidden pt-5 md:block md:pt-0">
+            <h2 className="text-sm font-semibold text-white">
+              Honest Information
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-cream/75">
+              We check sources before publishing and clearly label any sample previews or
+              unconfirmed details.
             </p>
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-navy-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-7 flex flex-col gap-1.5 border-t border-ocean-border/50 pt-5 text-xs text-seaglass sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} SulitSpot PH. All rights reserved.</p>
-          <p>Milestone 1 · Foundation Build</p>
+          <p>Discover Cebu &amp; the Philippines</p>
         </div>
       </div>
     </footer>

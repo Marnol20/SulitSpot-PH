@@ -35,56 +35,56 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <Link
         href="/explore"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-navy-900"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-secondary transition-colors hover:text-ocean"
       >
         &larr; Back to Explore
       </Link>
 
-      <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+      <div className="mt-5 rounded-2xl border border-status-warning-border bg-status-warning-bg px-4 py-3 text-xs text-status-warning">
         <strong>Demo Preview:</strong> This page demonstrates the transparent listing
         detail and price comparison layout. It is not a real business, price, or event.
       </div>
 
-      <article className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <article className="mt-6 rounded-2xl border border-border-island bg-surface p-6 shadow-xs sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700">
+          <span className="rounded-full bg-coral-soft px-3 py-1 text-xs font-semibold text-coral-text">
             {listing.category}
           </span>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full border border-seaglass-border bg-seaglass-soft px-3 py-1 text-xs font-medium text-seaglass-text">
             {listing.locationLabel} · {listing.lguType}
           </span>
         </div>
 
-        <h1 className="mt-4 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
+        <h1 className="mt-4 text-2xl font-bold tracking-tight text-ocean sm:text-3xl">
           {listing.title}
         </h1>
 
-        <p className="mt-3 text-base leading-relaxed text-slate-600">
+        <p className="mt-3 text-base leading-relaxed text-forest-secondary">
           {listing.summary}
         </p>
 
-        <dl className="mt-6 grid gap-4 border-y border-slate-100 py-5 sm:grid-cols-3">
+        <dl className="mt-6 grid gap-4 border-y border-sand py-5 sm:grid-cols-3">
           <div>
-            <dt className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+            <dt className="text-xs font-semibold tracking-wider text-forest-muted uppercase">
               Sample Price Info
             </dt>
-            <dd className="mt-1 text-sm font-semibold text-navy-900">
+            <dd className="mt-1 text-sm font-semibold text-ocean">
               {listing.priceNote}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+            <dt className="text-xs font-semibold tracking-wider text-forest-muted uppercase">
               Location
             </dt>
-            <dd className="mt-1 text-sm font-medium text-navy-900">
+            <dd className="mt-1 text-sm font-medium text-ocean">
               {listing.locationLabel}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+            <dt className="text-xs font-semibold tracking-wider text-forest-muted uppercase">
               Verification Status
             </dt>
-            <dd className="mt-1 text-sm font-medium text-amber-800">
+            <dd className="mt-1 text-sm font-medium text-status-warning">
               {listing.verificationLabel}
             </dd>
           </div>
@@ -94,11 +94,11 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
           <section className="mt-7" aria-labelledby="package-comparison-heading">
             <h2
               id="package-comparison-heading"
-              className="text-lg font-bold text-navy-900"
+              className="text-lg font-bold text-ocean"
             >
               Sample Package Price Comparison
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-forest-secondary">
               Demonstrates how comparable packages will clearly disclose inclusions,
               exclusions, and provider information.
             </p>
@@ -107,24 +107,24 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
               {listing.samplePackages.map((pkg) => (
                 <div
                   key={pkg.packageName}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                  className="rounded-xl border border-border-island bg-sand-subtle p-4"
                 >
-                  <p className="text-xs font-semibold text-accent-700">
+                  <p className="text-xs font-semibold text-coral-text">
                     {pkg.providerName}
                   </p>
-                  <h3 className="mt-1 text-base font-semibold text-navy-900">
+                  <h3 className="mt-1 text-base font-semibold text-ocean">
                     {pkg.packageName}
                   </h3>
-                  <p className="mt-2 text-sm font-bold text-navy-900">
+                  <p className="mt-2 text-sm font-bold text-ocean">
                     {pkg.priceLabel}
                   </p>
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-600">
+                  <div className="mt-3 space-y-1.5 text-xs text-forest-secondary">
                     <p>
-                      <strong className="text-navy-900">Inclusions:</strong>{" "}
+                      <strong className="text-ocean">Inclusions:</strong>{" "}
                       {pkg.inclusions}
                     </p>
                     <p>
-                      <strong className="text-navy-900">Exclusions:</strong>{" "}
+                      <strong className="text-ocean">Exclusions:</strong>{" "}
                       {pkg.exclusions}
                     </p>
                   </div>

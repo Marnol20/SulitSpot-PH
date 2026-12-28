@@ -2,6 +2,19 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [0.4.0] - 2026-12-28
+
+### Added
+- **Philippine Island Modern Brand Identity:** Centralized WCAG AA-calibrated Ocean Teal (`#123B3A`), Island Cream (`#F7F4EC`), Sunshine Gold (`#E9A84A`), Coral Sunset (`#E77C65`), Sea Glass (`#80B6A5`), and Deep Forest (`#293B3A`) design tokens in `app/globals.css`.
+- **Custom Logo & Favicon:** Integrated `public/images/logo.png` and `public/favicon.png` across the navbar, footer, and page metadata.
+- **Complete 11-Category Taxonomy & Time-Based Discovery:** Expanded `lib/categories.ts` to all 11 parent categories with subcategories, added `lib/time-discovery.ts` (5 Asia/Manila time periods with overnight schedule overlap logic + 7 budget tiers), and added `migrations/0003_taxonomy_and_schedules.sql`.
+- **Android & iOS Mobile-First Experience:** Added 5-tab `components/MobileBottomNav.tsx` with `safe-area-inset-bottom`, swipeable horizontal carousels, compact mobile footer, and collapsible filter drawer on `/explore`.
+- **2026 Motion & Interaction System:** Added CSS motion tokens (`prefers-reduced-motion` safe), `components/RevealOnScroll.tsx`, animated nav underlines, editorial hero image hover effects, and removable active filter pills.
+
+### Changed
+- Rewrote all visible headings, buttons, search placeholders, empty/loading states, and footer copy for everyday Filipino consumers with zero developer jargon.
+- Upgraded Discover by Time, Sample Listing cards, Cebu Destinations bento, and How It Works sections with editorial photography and cohesive layouts.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added
