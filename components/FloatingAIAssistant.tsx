@@ -22,7 +22,7 @@ const SUGGESTED_PROMPTS = [
 
 const INITIAL_MESSAGE: ChatMessage = {
   role: "assistant",
-  text: "Hi! I'm SulitSpot AI. Ask me about places to eat, activities, nightlife, events, or Cebu destinations — I only recommend real or clearly labeled platform listings.",
+  text: "Hi! I'm SulitSpot AI. Ask me about places to eat, activities, nightlife, events, or Cebu destinations.",
 };
 
 /**
