@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { getListingBySlug } from "@/lib/db";
 
 interface ListingDetailPageProps {
@@ -46,13 +47,16 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
       </div>
 
       <article className="mt-6 rounded-2xl border border-border-island bg-surface p-6 shadow-xs sm:p-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-coral-soft px-3 py-1 text-xs font-semibold text-coral-text">
-            {listing.category}
-          </span>
-          <span className="rounded-full border border-seaglass-border bg-seaglass-soft px-3 py-1 text-xs font-medium text-seaglass-text">
-            {listing.locationLabel} · {listing.lguType}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-coral-soft px-3 py-1 text-xs font-semibold text-coral-text">
+              {listing.category}
+            </span>
+            <span className="rounded-full border border-seaglass-border bg-seaglass-soft px-3 py-1 text-xs font-medium text-seaglass-text">
+              {listing.locationLabel} · {listing.lguType}
+            </span>
+          </div>
+          <FavoriteButton slug={listing.slug} />
         </div>
 
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-ocean sm:text-3xl">

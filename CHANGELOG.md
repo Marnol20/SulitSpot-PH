@@ -2,6 +2,15 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [1.0.0] - 2026-12-29
+
+### Added
+- **Saved Spots & Favorites:** Added `components/FavoriteButton.tsx`, `app/saved/page.tsx`, and `migrations/0006_saved_items.sql`.
+- **Grounded AI Cebu Discovery Assistant:** Added `app/assistant/page.tsx`, `components/AssistantChat.tsx`, and `app/api/assistant/route.ts` (strictly grounded in platform listings from `lib/db.ts`, supporting OpenAI when `OPENAI_API_KEY` is configured and zero-cost local matching otherwise).
+
+### Changed
+- Added `Saved` and `Ask AI` links to the main navigation bar and `Save Spot` bookmark button to listing detail pages.
+
 ## [0.8.0] - 2026-12-29
 
 ### Added
