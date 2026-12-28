@@ -6,8 +6,8 @@ import Link from "next/link";
 const NAV_LINKS = [
   { href: "/explore", label: "Explore" },
   { href: "/map", label: "Map" },
+  { href: "/explore?category=events-and-entertainment", label: "Events" },
   { href: "/saved", label: "Saved" },
-  { href: "/assistant", label: "Ask AI" },
   { href: "/submit", label: "Suggest a Spot" },
 ];
 
