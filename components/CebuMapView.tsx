@@ -96,27 +96,24 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
                 )}
               </>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center bg-gradient-to-b from-ocean to-ocean-deep p-6 text-center text-cream">
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gold/20 text-gold">
-                  <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z" />
-                    <circle cx="12" cy="10" r="2.5" />
-                  </svg>
-                </span>
-                <h2 className="mt-4 text-lg font-bold text-white">
-                  Google Maps Ready to Connect
-                </h2>
-                <p className="mt-2 max-w-md text-sm leading-relaxed text-cream/80">
-                  Add your restricted{" "}
-                  <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-gold">
-                    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
-                  </code>{" "}
-                  in <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs">.env.local</code>{" "}
-                  or Cloudflare environment variables to activate live Cebu map markers.
-                </p>
-                <p className="mt-3 text-xs text-seaglass">
-                  Only listings with verified coordinates will be plotted.
-                </p>
+              <div className="relative h-full w-full">
+                <iframe
+                  title={`Map of ${selectedListing?.locationLabel ?? "Cebu"}, Philippines`}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                    `${selectedListing?.locationLabel ?? "Cebu City"}, Cebu, Philippines`
+                  )}&t=&z=13&ie=UTF8&iwloc=&output=embed`}
+                  className="h-full w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+                <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2 rounded-xl bg-ocean/90 px-3.5 py-2 text-xs text-cream shadow-md backdrop-blur-xs">
+                  <span className="truncate font-medium">
+                    Showing: <strong className="text-gold">{selectedListing?.locationLabel ?? "Cebu City"}</strong>
+                  </span>
+                  <span className="shrink-0 text-[11px] text-seaglass">
+                    Click any card to pan
+                  </span>
+                </div>
               </div>
             )}
           </div>
