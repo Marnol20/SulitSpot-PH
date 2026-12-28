@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AdminModerationPanel } from "@/components/AdminModerationPanel";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -38,30 +39,8 @@ export default async function AdminPage() {
         </form>
       </div>
 
-      <div className="mt-8 grid gap-5 md:grid-cols-3">
-        <div className="rounded-2xl border border-border-island bg-surface p-5">
-          <h2 className="text-sm font-semibold text-ocean">Pending Submissions</h2>
-          <p className="mt-2 text-xs leading-relaxed text-forest-secondary">
-            Review community suggestions and incorrect-info reports from <code>/submit</code>{" "}
-            before publishing verified records.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border-island bg-surface p-5">
-          <h2 className="text-sm font-semibold text-ocean">Curated Listings</h2>
-          <p className="mt-2 text-xs leading-relaxed text-forest-secondary">
-            Manage draft, published, expired, and archived Cebu listings with source URLs
-            and last-verified dates.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border-island bg-surface p-5">
-          <h2 className="text-sm font-semibold text-ocean">53 Cebu LGUs</h2>
-          <p className="mt-2 text-xs leading-relaxed text-forest-secondary">
-            Import official PSA PSGC records using <code>scripts/import-psgc-cebu.mjs</code>{" "}
-            and verify geographic assignments.
-          </p>
-        </div>
+      <div className="mt-8">
+        <AdminModerationPanel />
       </div>
     </div>
   );

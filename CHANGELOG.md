@@ -2,6 +2,12 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [0.8.0] - 2026-12-29
+
+### Added
+- **Admin Moderation & Curation APIs:** Added server-protected `/api/admin/submissions` (`GET`/`PATCH`) and `/api/admin/listings` (`GET`/`POST`/`PATCH`).
+- **Interactive Admin Dashboard:** Built `components/AdminModerationPanel.tsx` and wired it into `/admin` for approving/rejecting community submissions, creating curated Cebu listings, and managing publication states (`draft`, `published`, `expired`, `archived`).
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
