@@ -8,8 +8,12 @@ import { getListings } from "@/lib/db";
  */
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { message?: string };
+    const body = (await request.json()) as {
+      message?: string;
+      context?: { pathname?: string; category?: string; lgu?: string; time?: string };
+    };
     const message = (body.message ?? "").trim();
+    const context = body.context;
 
     if (!message) {
       return NextResponse.json(
@@ -18,7 +22,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const { listings, source } = await getListings({});
+    const { listings, source } = await getListings({
+      categorySlug: context?.category || undefined,
+      lguSlug: context?.lgu || undefined,
+    });
     const queryLower = message.toLowerCase();
 
     // Find matching platform listings
