@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useDiscovery } from "@/components/DiscoveryProvider";
 import type { SampleListing } from "@/lib/sample-listings";
 
 interface ChatMessage {
@@ -13,25 +14,33 @@ interface ChatMessage {
 
 const GREETING_DISMISSED_KEY = "sulitspot_ai_greeting_dismissed";
 
-const SUGGESTED_PROMPTS = [
-  "Find affordable restaurants in Cebu",
-  "Find island-hopping activities",
-  "Where can I go tonight?",
-  "Show me happy-hour deals",
-];
-
 const INITIAL_MESSAGE: ChatMessage = {
   role: "assistant",
-  text: "Hi! I'm SulitSpot AI. Ask me about places to eat, activities, nightlife, events, or Cebu destinations.",
+  text: "Hi! Where would you like to explore today?",
 };
 
+const QUICK_LOCATIONS = [
+  { slug: "cebu-city", name: "Cebu City" },
+  { slug: "lapu-lapu-city", name: "Lapu-Lapu City" },
+  { slug: "mandaue-city", name: "Mandaue City" },
+  { slug: "moalboal", name: "Moalboal" },
+];
+
+const INTEREST_CHIPS = [
+  { slug: "food-and-dining", label: "Food & Dining" },
+  { slug: "activities-and-adventures", label: "Island Hopping & Outdoor" },
+  { slug: "happy-hours-and-nightlife", label: "Happy Hours & Nightlife" },
+];
+
 /**
- * Floating SulitSpot AI discovery companion powered by AIChar (1).png (/images/aichar.png).
- * - Desktop: fixed bottom-right (~84px) with 390px floating chat window above it.
- * - Mobile: fixed bottom-right (~64px) clearing the 5-tab MobileBottomNav & iOS safe area.
+ * Location-Aware Floating SulitSpot AI Companion (powered by /images/aichar.png).
+ * Shares live location, category, budget, and time state with /map via DiscoveryProvider.
  */
 export function FloatingAIAssistant() {
   const pathname = usePathname() ?? "/";
+  const router = useRouter();
+  const discovery = useDiscovery();
+
   const [open, setOpen] = useState(false);
   const [showGreeting, setShowGreeting] = useState(false);
   const [input, setInput] = useState("");
@@ -39,7 +48,6 @@ export function FloatingAIAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Show the initial greeting once per browsing session unless dismissed
   useEffect(() => {
     try {
       const dismissed = window.sessionStorage.getItem(GREETING_DISMISSED_KEY);
@@ -70,7 +78,47 @@ export function FloatingAIAssistant() {
     setOpen(true);
   }
 
-  async function sendMessage(text: string) {
+  async function handleUseCurrentLocation() {
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", text: "Use My Current Location" },
+    ]);
+    const granted = await discovery.requestCurrentLocation();
+    if (granted) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text: "Got it! I'm now using your current location (synced with the map). What are you in the mood for — food, island hopping, or nightlife?",
+        },
+      ]);
+    } else {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text: "No problem! You can pick a Cebu city or town below, and I'll update the map for you.",
+        },
+      ]);
+    }
+  }
+
+  function handlePickLocation(slug: string, name: string) {
+    discovery.setManualLocation(slug, name);
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", text: `Explore ${name}` },
+      {
+        role: "assistant",
+        text: `Great choice! I've set your location to ${name}. What are you in the mood for today?`,
+      },
+    ]);
+  }
+
+  async function sendMessage(
+    text: string,
+    overrides?: { category?: string; lgu?: string; locationName?: string }
+  ) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
@@ -78,25 +126,23 @@ export function FloatingAIAssistant() {
     setInput("");
     setLoading(true);
 
-    // Gather non-sensitive page context (active URL filters only)
-    let pageContext: Record<string, string> = { pathname };
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const category = params.get("category");
-      const lgu = params.get("lgu");
-      const time = params.get("time");
-      if (category) pageContext.category = category;
-      if (lgu) pageContext.lgu = lgu;
-      if (time) pageContext.time = time;
-    } catch {
-      pageContext = { pathname };
-    }
-
     try {
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmed, context: pageContext }),
+        body: JSON.stringify({
+          message: trimmed,
+          context: {
+            pathname,
+            category: overrides?.category ?? discovery.categorySlug,
+            lgu: overrides?.lgu ?? discovery.lguSlug,
+            locationName: overrides?.locationName ?? discovery.locationName,
+            latitude: discovery.latitude,
+            longitude: discovery.longitude,
+            budget: discovery.budgetTier,
+            time: discovery.timePeriod,
+          },
+        }),
       });
       const data = (await res.json()) as {
         reply?: string;
@@ -114,10 +160,7 @@ export function FloatingAIAssistant() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        {
-          role: "assistant",
-          text: "Something went wrong. Please try again.",
-        },
+        { role: "assistant", text: "Something went wrong. Please try again." },
       ]);
     } finally {
       setLoading(false);
@@ -129,19 +172,27 @@ export function FloatingAIAssistant() {
     void sendMessage(input);
   }
 
+  function handleShowOnMap(rec: SampleListing) {
+    discovery.focusListingOnMap(rec.slug, rec.lguSlug, rec.locationLabel);
+    setOpen(false);
+    if (pathname !== "/map") {
+      router.push("/map");
+    }
+  }
+
   return (
     <div
       className="pointer-events-none fixed right-3 bottom-20 z-50 flex flex-col items-end gap-3 sm:right-6 md:bottom-6"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
-      {/* Chat Window (Desktop floating panel / Mobile responsive bottom-sheet) */}
+      {/* Chat Window */}
       {open && (
         <section
           role="dialog"
           aria-label="SulitSpot AI Discovery Assistant"
-          className="pointer-events-auto flex max-h-[72dvh] w-[calc(100vw-1.5rem)] max-w-[395px] flex-col overflow-hidden rounded-3xl border border-border-island bg-surface shadow-2xl shadow-ocean/25"
+          className="pointer-events-auto flex max-h-[74dvh] w-[calc(100vw-1.5rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-border-island bg-surface shadow-2xl shadow-ocean/25"
         >
-          {/* Chat Header */}
+          {/* Header */}
           <div className="flex items-center justify-between gap-3 bg-ocean px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
               <img
@@ -151,7 +202,11 @@ export function FloatingAIAssistant() {
               />
               <div className="leading-tight">
                 <p className="text-sm font-bold text-white">SulitSpot AI</p>
-                <p className="text-[11px] text-seaglass">Cebu Discovery Companion</p>
+                <p className="text-[11px] text-seaglass">
+                  {discovery.locationName
+                    ? `Location: ${discovery.locationName}`
+                    : "Cebu Discovery Companion"}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -186,7 +241,7 @@ export function FloatingAIAssistant() {
                   className={
                     msg.role === "user"
                       ? "max-w-[85%] rounded-2xl rounded-br-sm bg-ocean px-3.5 py-2.5 text-xs leading-relaxed text-white sm:text-sm"
-                      : "max-w-[92%] space-y-2.5 rounded-2xl rounded-bl-sm border border-border-island bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-forest shadow-2xs sm:text-sm"
+                      : "max-w-[94%] space-y-2.5 rounded-2xl rounded-bl-sm border border-border-island bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-forest shadow-2xs sm:text-sm"
                   }
                 >
                   <p>{msg.text}</p>
@@ -194,28 +249,54 @@ export function FloatingAIAssistant() {
                   {msg.recommendations && msg.recommendations.length > 0 && (
                     <div className="space-y-2 pt-1">
                       {msg.recommendations.map((rec) => (
-                        <Link
+                        <div
                           key={rec.id}
-                          href={`/listings/${rec.slug}`}
-                          onClick={() => setOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl border border-border-island bg-cream p-2 transition-colors hover:border-seaglass"
+                          className="rounded-xl border border-border-island bg-cream p-2.5"
                         >
-                          {rec.imageSrc && (
-                            <img
-                              src={rec.imageSrc}
-                              alt={rec.title}
-                              className="h-12 w-12 shrink-0 rounded-lg object-cover"
-                            />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-bold text-ocean">
-                              {rec.title}
-                            </p>
-                            <p className="truncate text-[11px] text-seaglass-text">
-                              {rec.locationLabel} · {rec.priceNote}
-                            </p>
+                          <div className="flex items-center gap-2.5">
+                            {rec.imageSrc && (
+                              <img
+                                src={rec.imageSrc}
+                                alt={rec.title}
+                                className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-bold text-ocean">
+                                {rec.title}
+                              </p>
+                              <p className="truncate text-[11px] text-seaglass-text">
+                                {rec.locationLabel} · {rec.priceNote}
+                              </p>
+                            </div>
                           </div>
-                        </Link>
+                          <div className="mt-2 flex flex-wrap gap-1.5 border-t border-sand pt-2">
+                            <button
+                              type="button"
+                              onClick={() => handleShowOnMap(rec)}
+                              className="btn-press rounded-lg bg-ocean px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-ocean-soft"
+                            >
+                              Show on Map
+                            </button>
+                            <Link
+                              href={`/listings/${rec.slug}`}
+                              onClick={() => setOpen(false)}
+                              className="btn-press rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[11px] font-semibold text-ocean hover:bg-sand-subtle"
+                            >
+                              View Details
+                            </Link>
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                `${rec.locationLabel}, Cebu, Philippines`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-press rounded-lg bg-gold/30 px-2.5 py-1 text-[11px] font-semibold text-ocean hover:bg-gold/50"
+                            >
+                              Directions &nearr;
+                            </a>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -223,16 +304,42 @@ export function FloatingAIAssistant() {
               </div>
             ))}
 
-            {messages.length === 1 && (
+            {/* Guided Discovery Chips */}
+            {discovery.locationSource === "none" ? (
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleUseCurrentLocation()}
+                  className="btn-press inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gold px-3 py-2 text-xs font-bold text-ocean hover:bg-gold-hover"
+                >
+                  Use My Current Location
+                </button>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_LOCATIONS.map((loc) => (
+                    <button
+                      key={loc.slug}
+                      type="button"
+                      onClick={() => handlePickLocation(loc.slug, loc.name)}
+                      className="btn-press rounded-full border border-border-island bg-surface px-3 py-1 text-[11px] font-medium text-ocean hover:border-seaglass hover:bg-seaglass-soft"
+                    >
+                      {loc.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {SUGGESTED_PROMPTS.map((prompt) => (
+                {INTEREST_CHIPS.map((chip) => (
                   <button
-                    key={prompt}
+                    key={chip.slug}
                     type="button"
-                    onClick={() => void sendMessage(prompt)}
+                    onClick={() => {
+                      discovery.setCategorySlug(chip.slug);
+                      void sendMessage(chip.label, { category: chip.slug });
+                    }}
                     className="btn-press rounded-full border border-border-island bg-surface px-3 py-1.5 text-[11px] font-medium text-ocean hover:border-seaglass hover:bg-seaglass-soft"
                   >
-                    {prompt}
+                    {chip.label}
                   </button>
                 ))}
               </div>
@@ -259,7 +366,7 @@ export function FloatingAIAssistant() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about food, tours, events..."
+              placeholder="Ask about food, tours, budget, or time..."
               className="w-full rounded-xl border border-border-strong bg-cream px-3 py-2 text-xs text-forest placeholder:text-forest-muted focus:border-ocean focus:bg-surface focus:outline-none sm:text-sm"
             />
             <button
@@ -300,7 +407,7 @@ export function FloatingAIAssistant() {
         </div>
       )}
 
-      {/* Floating AIChar Mascot Trigger Button */}
+      {/* Floating AIChar Mascot Trigger */}
       <button
         type="button"
         onClick={() => (open ? setOpen(false) : openChat())}

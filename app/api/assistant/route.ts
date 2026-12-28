@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
 import { getListings } from "@/lib/db";
+import type { BudgetTierId, TimePeriodId } from "@/lib/time-discovery";
+
+interface AssistantContext {
+  pathname?: string;
+  category?: string;
+  lgu?: string;
+  locationName?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  budget?: string;
+  time?: string;
+}
 
 /**
- * Grounded AI Discovery Assistant endpoint.
+ * Location-aware, grounded AI Discovery Assistant endpoint.
  * Strictly uses ONLY verified or clearly labeled listings returned by lib/db.ts.
  * Never fabricates businesses, prices, schedules, availability, or booking links.
  */
@@ -10,14 +22,14 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       message?: string;
-      context?: { pathname?: string; category?: string; lgu?: string; time?: string };
+      context?: AssistantContext;
     };
     const message = (body.message ?? "").trim();
     const context = body.context;
 
     if (!message) {
       return NextResponse.json(
-        { ok: false, reply: "Please type a question about Cebu places or activities." },
+        { ok: false, reply: "Please tell me what you'd like to explore in Cebu." },
         { status: 400 }
       );
     }
@@ -25,10 +37,11 @@ export async function POST(request: Request) {
     const { listings, source } = await getListings({
       categorySlug: context?.category || undefined,
       lguSlug: context?.lgu || undefined,
+      budgetTier: (context?.budget as BudgetTierId) || undefined,
+      timePeriod: (context?.time as TimePeriodId) || undefined,
     });
-    const queryLower = message.toLowerCase();
 
-    // Find matching platform listings
+    const queryLower = message.toLowerCase();
     const matched = listings.filter((item) => {
       const hay =
         `${item.title} ${item.category} ${item.locationLabel} ${item.summary} ${item.timePeriods.join(" ")}`.toLowerCase();
@@ -37,8 +50,8 @@ export async function POST(request: Request) {
     });
 
     const candidates = matched.length > 0 ? matched : listings;
+    const areaLabel = context?.locationName || "Cebu";
 
-    // If OPENAI_API_KEY is configured in environment/secrets, generate a grounded response
     const apiKey = process.env.OPENAI_API_KEY;
     if (apiKey) {
       try {
@@ -67,11 +80,11 @@ export async function POST(request: Request) {
               {
                 role: "system",
                 content:
-                  "You are the SulitSpot PH Cebu Discovery Assistant. ONLY recommend places from the provided JSON list. Never invent businesses, prices, schedules, or booking links. Clearly note if a listing is a sample preview. Keep answers concise, warm, and helpful for Filipino consumers.",
+                  "You are SulitSpot AI, a friendly Cebu local discovery guide. ONLY recommend places from the provided JSON list. Never invent businesses, prices, schedules, or booking links. Clearly mention when a listing is a sample preview. Keep replies short and practical.",
               },
               {
                 role: "user",
-                content: `User question: ${message}\n\nAvailable platform listings:\n${contextJson}`,
+                content: `Location context: ${areaLabel}\nFilters: category=${context?.category ?? "any"}, budget=${context?.budget ?? "any"}, time=${context?.time ?? "any"}\nUser message: ${message}\n\nAvailable listings:\n${contextJson}`,
               },
             ],
           }),
@@ -93,26 +106,20 @@ export async function POST(request: Request) {
           }
         }
       } catch {
-        // Fall through to local grounded matcher
+        // Fall through to grounded local matcher
       }
     }
 
-    // Zero-cost local grounded response using only platform records
-    const intro =
-      matched.length > 0
-        ? `Here ${matched.length === 1 ? "is a match" : "are matches"} from SulitSpot PH for "${message}":`
-        : `I didn't find an exact match for "${message}" yet, so here are our current Cebu previews you can explore:`;
-
-    const suffix =
-      source === "sample-fallback"
-        ? " (Note: These are clearly labeled sample previews until live verified Cebu records are loaded in Cloudflare D1.)"
-        : "";
+    const reply =
+      candidates.length > 0
+        ? `Here are places you might enjoy around ${areaLabel} based on your current preferences. Tap "Show on Map" on any card to view its location.`
+        : `I didn't find any listings matching those exact filters around ${areaLabel} yet. Try clearing a filter or choosing another Cebu city or town.`;
 
     return NextResponse.json({
       ok: true,
       mode: "grounded-local",
       source,
-      reply: `${intro}${suffix}`,
+      reply,
       recommendations: candidates.slice(0, 3),
     });
   } catch {

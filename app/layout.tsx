@@ -3,6 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { FloatingAIAssistant } from "@/components/FloatingAIAssistant";
+import { DiscoveryProvider } from "@/components/DiscoveryProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -36,13 +37,15 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <Navbar />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <Footer />
-        <FloatingAIAssistant />
-        <MobileBottomNav />
+        <DiscoveryProvider>
+          <Navbar />
+          <main id="main-content" className="flex-1">
+            {children}
+          </main>
+          <Footer />
+          <FloatingAIAssistant />
+          <MobileBottomNav />
+        </DiscoveryProvider>
       </body>
     </html>
   );
