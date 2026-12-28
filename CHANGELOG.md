@@ -2,6 +2,15 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [0.7.0] - 2026-12-29
+
+### Added
+- **Cloudflare R2 Media Storage Layer:** Added `lib/r2.ts`, admin-protected `POST /api/admin/upload` (JPEG/PNG/WebP, ≤ 5 MB), and public `GET /api/media/[...key]` with cache headers.
+- **Environment Templates & Admin Bootstrap:** Added `.env.example`, `.dev.vars.example`, and `scripts/create-admin-hash.mjs` for generating PBKDF2-SHA256 admin SQL inserts locally.
+
+### Changed
+- Documented `MEDIA_BUCKET` R2 binding alongside `DB` D1 binding in `cloudflare.config.ts`.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

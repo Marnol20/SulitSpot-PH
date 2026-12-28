@@ -4,8 +4,10 @@ node_modules/
 # Environment & secrets (never commit)
 .env
 .env.*
+!.env.example
 .dev.vars
 .dev.vars.*
+!.dev.vars.example
 
 # Build & framework outputs
 .next/

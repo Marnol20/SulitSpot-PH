@@ -1,0 +1,3 @@
+# Local server-side Cloudflare Workers secrets (copy to .dev.vars — never commit .dev.vars)
+# Future OpenAI API key for Milestone 8 AI Discovery Assistant:
+OPENAI_API_KEY=
