@@ -24,7 +24,8 @@ export default async function MapPage() {
             Explore Cebu on the Map
           </h1>
           <p className="mt-1.5 text-sm text-forest-secondary">
-            Browse verified Cebu places and activities alongside their locations.
+            Find places, activities, and events across Cebu — or use your current location
+            to see what&apos;s nearby.
           </p>
         </div>
         <Link

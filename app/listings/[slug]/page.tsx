@@ -42,8 +42,8 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
       </Link>
 
       <div className="mt-5 rounded-2xl border border-status-warning-border bg-status-warning-bg px-4 py-3 text-xs text-status-warning">
-        <strong>Demo Preview:</strong> This page demonstrates the transparent listing
-        detail and price comparison layout. It is not a real business, price, or event.
+        <strong>Sample Preview:</strong> This is an example listing showing how place
+        details and package prices appear. It is not a real business or event.
       </div>
 
       <article className="mt-6 rounded-2xl border border-border-island bg-surface p-6 shadow-xs sm:p-8">

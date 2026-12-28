@@ -117,7 +117,7 @@ export default function HomePage() {
                     </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-ocean transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none">
-                    53 LGUs
+                    53 Cebu Areas
                   </span>
                 </div>
               </Link>
@@ -287,7 +287,7 @@ export default function HomePage() {
                 href="/explore"
                 className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-ocean px-4 py-2 text-xs font-semibold text-white hover:bg-ocean-soft"
               >
-                Browse all 53 LGUs &rarr;
+                Browse All Destinations &rarr;
               </Link>
             </div>
           </div>
@@ -309,8 +309,8 @@ export default function HomePage() {
               Clear Listings &amp; Transparent Package Prices
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-forest-secondary sm:text-base">
-              Preview how curated Cebu listings and side-by-side activity packages will
-              appear once our Cloudflare D1 database is populated with verified records.
+              See how verified Cebu places and side-by-side package prices appear on
+              SulitSpot PH.
             </p>
           </div>
           <span className="inline-flex w-fit items-center rounded-full border border-status-warning-border bg-status-warning-bg px-3 py-1 text-xs font-medium text-status-warning">
@@ -378,21 +378,21 @@ export default function HomePage() {
             Ready to explore Cebu the smarter way?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-cream/80 sm:text-base">
-            Browse categories, filter across all 53 Cebu Local Government Units, and
-            preview transparent package comparisons on SulitSpot PH.
+            Browse categories, filter by city or town, and compare packages across Cebu
+            in one place.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
               href="/explore"
               className="rounded-xl bg-gold px-6 py-3 text-sm font-semibold text-ocean transition-colors hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              Open Explore Page
+              Explore Places
             </Link>
             <Link
               href="/listings/sample-island-hopping-package"
               className="rounded-xl border border-ocean-border bg-ocean-soft px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-ocean-border"
             >
-              View Sample Price Comparison
+              View Sample Comparison
             </Link>
           </div>
         </div>

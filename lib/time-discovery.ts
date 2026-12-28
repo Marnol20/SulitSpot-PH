@@ -54,7 +54,7 @@ export const TIME_PERIODS: TimePeriod[] = [
   },
   {
     id: "late-night",
-    label: "Late Night & Midnight",
+    label: "Late Night",
     timeRange: "9:00 PM – 5:00 AM",
     startHour: 21,
     endHour: 5,

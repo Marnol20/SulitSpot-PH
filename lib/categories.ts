@@ -26,7 +26,7 @@ export const DISCOVERY_CATEGORIES: DiscoveryCategory[] = [
     name: "Food, Drinks & Dining",
     shortName: "Food & Dining",
     description:
-      "Restaurants, Filipino & international cuisine, cafes, buffets, street food, and food parks.",
+      "Find restaurants, cafes, local food, buffets, and places to eat.",
     examples: ["Restaurants", "Cafes", "Buffets", "Street Food"],
     featured: true,
     imageSrc: "/images/cat-food.jpg",
@@ -54,7 +54,7 @@ export const DISCOVERY_CATEGORIES: DiscoveryCategory[] = [
     name: "Happy Hours, Bars & Nightlife",
     shortName: "Bars & Nightlife",
     description:
-      "Happy hours, rooftop bars, cocktail lounges, live music, KTV, beach bars, and late-night dining.",
+      "Discover happy-hour deals, bars, live music, KTV, and places to enjoy the night.",
     examples: ["Happy Hours", "Rooftop Bars", "Live Music", "KTV"],
     featured: true,
     imageSrc: "/images/cat-events.jpg",
@@ -82,7 +82,7 @@ export const DISCOVERY_CATEGORIES: DiscoveryCategory[] = [
     name: "Activities, Adventures & Outdoor",
     shortName: "Activities & Outdoor",
     description:
-      "Island hopping, scuba diving, snorkeling, canyoneering, waterfalls, hiking, and water sports.",
+      "Find exciting outdoor activities, island hopping, diving, hiking, and adventures.",
     examples: ["Island Hopping", "Diving", "Canyoneering", "Hiking"],
     featured: true,
     imageSrc: "/images/cat-activities.jpg",
@@ -114,7 +114,7 @@ export const DISCOVERY_CATEGORIES: DiscoveryCategory[] = [
     name: "Travel, Tourism & Experiences",
     shortName: "Travel & Tourism",
     description:
-      "Tourist attractions, heritage sites, guided tours, staycations, resorts, and scenic viewpoints.",
+      "Explore tourist destinations, heritage sites, day trips, resorts, and staycations.",
     examples: ["Day Trips", "Resorts", "Heritage Sites", "Viewpoints"],
     featured: true,
     imageSrc: "/images/cat-travel.jpg",
@@ -143,7 +143,7 @@ export const DISCOVERY_CATEGORIES: DiscoveryCategory[] = [
     name: "Wellness, Beauty & Relaxation",
     shortName: "Wellness & Spas",
     description:
-      "Massage and spas, wellness retreats, yoga, fitness centers, pools, salons, and hot springs.",
+      "Discover spas, massage places, gyms, wellness activities, and spots to unwind.",
     examples: ["Spas & Massage", "Retreats", "Yoga", "Hot Springs"],
     featured: true,
     imageSrc: "/images/cat-wellness.jpg",
@@ -172,7 +172,7 @@ export const DISCOVERY_CATEGORIES: DiscoveryCategory[] = [
     name: "Deals, Discounts & Price Comparisons",
     shortName: "Deals & Compare",
     description:
-      "Side-by-side tour and activity comparisons, happy-hour deals, group packages, and free finds.",
+      "Find promotions, group packages, free activities, and side-by-side price comparisons.",
     examples: ["Tour Comparisons", "Group Packages", "Happy-Hour Deals", "Free Activities"],
     featured: true,
     imageSrc: "/images/cat-compare.jpg",
