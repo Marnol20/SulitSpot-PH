@@ -13,17 +13,6 @@ interface CebuMapViewProps {
   mapsApiKey: string | null;
 }
 
-const QUICK_AREAS = [
-  { slug: "", label: "All Cebu" },
-  { slug: "cebu-city", label: "Cebu City" },
-  { slug: "lapu-lapu-city", label: "Lapu-Lapu" },
-  { slug: "mandaue-city", label: "Mandaue" },
-  { slug: "moalboal", label: "Moalboal" },
-  { slug: "bantayan", label: "Bantayan" },
-  { slug: "oslob", label: "Oslob" },
-  { slug: "badian", label: "Badian" },
-];
-
 /**
  * Connected SulitSpot PH Cebu Map Navigator:
  * - Prominent "Use My Current Location" (Browser Geolocation API with full error handling)
@@ -132,10 +121,10 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
 
   return (
     <div className="space-y-4">
-      {/* Control Bar: Use My Current Location + 53 LGUs + Category/Budget/Time Filters */}
+      {/* Clean 2-Row Map Toolbar */}
       <div className="rounded-2xl border border-border-island bg-surface p-3.5 shadow-xs sm:p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Primary Location Action + Quick Chips */}
+        {/* Row 1: Use My Current Location + 3 Compact Filter Dropdowns */}
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -150,23 +139,26 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
               <span>
                 {discovery.geoStatus === "requesting"
                   ? "Locating..."
-                  : "Use My Current Location"}
+                  : isGpsActive
+                    ? "Using Current Location"
+                    : "Use My Current Location"}
               </span>
             </button>
 
-            {discovery.locationSource !== "none" && (
+            {(discovery.locationSource !== "none" ||
+              discovery.categorySlug ||
+              discovery.budgetTier ||
+              discovery.timePeriod) && (
               <button
                 type="button"
-                onClick={discovery.clearLocation}
-                className="btn-press inline-flex items-center gap-1 rounded-xl border border-border-strong bg-cream px-3 py-2 text-xs font-semibold text-ocean hover:bg-sand-subtle"
+                onClick={discovery.resetAllFilters}
+                className="btn-press rounded-xl px-2.5 py-2 text-xs font-semibold text-forest-muted transition-colors hover:bg-sand-subtle hover:text-ocean"
               >
-                <span>{discovery.locationName}</span>
-                <span aria-hidden="true">&times;</span>
+                Reset
               </button>
             )}
           </div>
 
-          {/* All 53 Cebu Cities & Towns + Budget + Time */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <select
               aria-label="Choose Cebu city or town"
@@ -176,9 +168,9 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
                 const match = CEBU_LGUS.find((l) => l.slug === slug);
                 discovery.setManualLocation(slug, match?.name ?? "");
               }}
-              className="rounded-xl border border-border-strong bg-cream px-3 py-2 text-xs font-semibold text-ocean focus:border-ocean focus:bg-surface focus:outline-none"
+              className="rounded-xl border border-border-island bg-cream px-3 py-2 text-xs font-semibold text-ocean focus:border-ocean focus:bg-surface focus:outline-none"
             >
-              <option value="">All 53 Cebu Cities &amp; Towns</option>
+              <option value="">All Cebu Cities &amp; Towns</option>
               {CEBU_LGUS.map((lgu) => (
                 <option key={lgu.slug} value={lgu.slug}>
                   {lgu.name}
@@ -190,7 +182,7 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
               aria-label="Filter by budget"
               value={discovery.budgetTier}
               onChange={(e) => discovery.setBudgetTier(e.target.value)}
-              className="rounded-xl border border-border-strong bg-cream px-3 py-2 text-xs font-semibold text-ocean focus:border-ocean focus:bg-surface focus:outline-none"
+              className="rounded-xl border border-border-island bg-cream px-3 py-2 text-xs font-semibold text-ocean focus:border-ocean focus:bg-surface focus:outline-none"
             >
               <option value="">Any Budget</option>
               {BUDGET_TIERS.map((tier) => (
@@ -204,7 +196,7 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
               aria-label="Filter by time of day"
               value={discovery.timePeriod}
               onChange={(e) => discovery.setTimePeriod(e.target.value)}
-              className="rounded-xl border border-border-strong bg-cream px-3 py-2 text-xs font-semibold text-ocean focus:border-ocean focus:bg-surface focus:outline-none"
+              className="rounded-xl border border-border-island bg-cream px-3 py-2 text-xs font-semibold text-ocean focus:border-ocean focus:bg-surface focus:outline-none"
             >
               <option value="">Any Time</option>
               {TIME_PERIODS.map((p) => (
@@ -216,46 +208,24 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
           </div>
         </div>
 
-        {/* Geolocation Feedback Banner */}
-        {discovery.geoMessage && (
+        {/* Geolocation Error/Warning Banner (only shown if GPS failed or denied) */}
+        {discovery.geoMessage && discovery.geoStatus !== "granted" && (
           <p
             role="status"
-            className={`mt-2.5 rounded-xl px-3 py-2 text-xs font-medium ${
-              discovery.geoStatus === "granted"
-                ? "bg-seaglass-soft text-seaglass-text"
-                : "bg-status-warning-bg text-status-warning"
-            }`}
+            className="mt-2.5 rounded-xl bg-status-warning-bg px-3 py-2 text-xs font-medium text-status-warning"
           >
             {discovery.geoMessage}
           </p>
         )}
 
-        {/* Quick Cebu Area Chips + Category Pills */}
-        <div className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-sand pt-3">
-          {QUICK_AREAS.map((area) => {
-            const active = discovery.lguSlug === area.slug && !isGpsActive;
-            return (
-              <button
-                key={area.label}
-                type="button"
-                onClick={() => discovery.setManualLocation(area.slug, area.label)}
-                className={`btn-press shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-                  active
-                    ? "bg-ocean text-white"
-                    : "border border-border-island bg-cream text-ocean hover:border-seaglass"
-                }`}
-              >
-                {area.label}
-              </button>
-            );
-          })}
-          <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border-island" />
+        {/* Row 2: Clean Category Pills */}
+        <div className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-sand/70 pt-3 md:flex-wrap md:overflow-visible">
           <button
             type="button"
             onClick={() => discovery.setCategorySlug("")}
-            className={`btn-press shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+            className={`btn-press shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
               discovery.categorySlug === ""
-                ? "bg-gold text-ocean"
+                ? "bg-ocean text-white"
                 : "bg-sand-subtle text-forest-secondary hover:text-ocean"
             }`}
           >
@@ -268,9 +238,9 @@ export function CebuMapView({ listings, mapsApiKey }: CebuMapViewProps) {
                 key={cat.slug}
                 type="button"
                 onClick={() => discovery.setCategorySlug(active ? "" : cat.slug)}
-                className={`btn-press shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`btn-press shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                   active
-                    ? "bg-gold text-ocean"
+                    ? "bg-ocean text-white"
                     : "bg-sand-subtle text-forest-secondary hover:text-ocean"
                 }`}
               >

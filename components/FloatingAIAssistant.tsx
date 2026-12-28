@@ -16,7 +16,7 @@ const GREETING_DISMISSED_KEY = "sulitspot_ai_greeting_dismissed";
 
 const INITIAL_MESSAGE: ChatMessage = {
   role: "assistant",
-  text: "Hi! Where would you like to explore today?",
+  text: "Hi! I'm SulitSpot AI, your Cebu discovery guide. Tell me your location, budget, or what you're in the mood for, and I'll help you find great places, activities, and events!",
 };
 
 const QUICK_LOCATIONS = [
