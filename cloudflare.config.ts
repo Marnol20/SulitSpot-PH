@@ -19,6 +19,8 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      // Uncomment after creating your D1 database in Cloudflare (free tier):
+      // DB: bindings.d1({ id: "<YOUR_D1_DATABASE_ID>" }),
     },
   }),
 });

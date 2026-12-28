@@ -2,6 +2,16 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [0.3.0] - 2026-12-28
+
+### Added
+- **Typed Cloudflare D1 Data Layer (`lib/db.ts`):** Added parameterized SQL queries (`getListings`, `getListingBySlug`) with safe fallback to sample previews when D1 is not yet bound or migrated.
+- **D1 Seed Migration:** Added `migrations/0002_seed_initial_data.sql` for the 6 core categories and base Region VII / Cebu geographic hierarchy.
+
+### Changed
+- Wired `/explore` and `/listings/[slug]` to load data through `lib/db.ts`.
+- Documented the `DB` D1 binding in `cloudflare.config.ts` (commented until the remote D1 database is created so automatic deployments remain green).
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

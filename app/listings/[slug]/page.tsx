@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SAMPLE_LISTINGS } from "@/lib/sample-listings";
+import { getListingBySlug } from "@/lib/db";
 
 interface ListingDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -11,7 +11,7 @@ export async function generateMetadata({
   params,
 }: ListingDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const listing = SAMPLE_LISTINGS.find((item) => item.slug === slug);
+  const { listing } = await getListingBySlug(slug);
 
   if (!listing) {
     return { title: "Listing Not Found — SulitSpot PH" };
@@ -25,7 +25,7 @@ export async function generateMetadata({
 
 export default async function ListingDetailPage({ params }: ListingDetailPageProps) {
   const { slug } = await params;
-  const listing = SAMPLE_LISTINGS.find((item) => item.slug === slug);
+  const { listing } = await getListingBySlug(slug);
 
   if (!listing) {
     notFound();

@@ -4,7 +4,7 @@ import { ExploreFilters } from "@/components/ExploreFilters";
 import { SampleListingCard } from "@/components/SampleListingCard";
 import { CEBU_LGUS } from "@/lib/cebu-lgus";
 import { DISCOVERY_CATEGORIES } from "@/lib/categories";
-import { SAMPLE_LISTINGS } from "@/lib/sample-listings";
+import { getListings } from "@/lib/db";
 
 export const metadata: Metadata = {
   title: "Explore Cebu — SulitSpot PH",
@@ -26,17 +26,10 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   const categorySlug = (params.category ?? "").trim();
   const lguSlug = (params.lgu ?? "").trim();
 
-  const normalizedQuery = query.toLowerCase();
-
-  // Filter sample listings against active search parameters
-  const filteredListings = SAMPLE_LISTINGS.filter((item) => {
-    if (categorySlug && item.categorySlug !== categorySlug) return false;
-    if (lguSlug && item.lguSlug !== lguSlug) return false;
-    if (normalizedQuery) {
-      const haystack = `${item.title} ${item.category} ${item.locationLabel} ${item.summary}`.toLowerCase();
-      if (!haystack.includes(normalizedQuery)) return false;
-    }
-    return true;
+  const { listings: filteredListings, source } = await getListings({
+    query,
+    categorySlug: categorySlug || undefined,
+    lguSlug: lguSlug || undefined,
   });
 
   const activeCategory = DISCOVERY_CATEGORIES.find((c) => c.slug === categorySlug);
@@ -54,7 +47,9 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
           </h1>
         </div>
         <span className="inline-flex w-fit items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
-          Showing Sample Previews · D1 Database Coming Next
+          {source === "d1"
+            ? "Connected to Cloudflare D1"
+            : "Sample Fallback · Bind D1 to Load Live Records"}
         </span>
       </div>
 
