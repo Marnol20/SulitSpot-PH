@@ -58,9 +58,19 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-7 flex flex-col gap-1.5 border-t border-ocean-border/50 pt-5 text-xs text-seaglass sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-7 flex flex-col gap-2 border-t border-ocean-border/50 pt-5 text-xs text-seaglass sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} SulitSpot PH. All rights reserved.</p>
-          <p>Discover Cebu &amp; the Philippines</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/about" className="hover:text-white">
+              About
+            </Link>
+            <Link href="/privacy" className="hover:text-white">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-white">
+              Terms
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
