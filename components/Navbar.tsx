@@ -5,10 +5,10 @@ import Link from "next/link";
 
 const NAV_LINKS = [
   { href: "/explore", label: "Explore" },
+  { href: "/map", label: "Map" },
   { href: "/#categories", label: "Categories" },
-  { href: "/#coverage", label: "Destinations" },
   { href: "/explore?category=events-and-entertainment", label: "Events" },
-  { href: "/#how-it-works", label: "How It Works" },
+  { href: "/submit", label: "Suggest a Spot" },
 ];
 
 export function Navbar() {

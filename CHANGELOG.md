@@ -2,6 +2,16 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [0.5.0] - 2026-12-28
+
+### Added
+- **Interactive Map Discovery (`/map`):** Added `app/map/page.tsx` and `components/CebuMapView.tsx` with Google Maps Platform integration (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`), synchronized listing cards, mobile Map/List toggle, and safe unconfigured fallback state.
+- **Community Submissions & Reports (`/submit` & `/api/submissions`):** Added `app/submit/page.tsx`, `components/SubmissionForm.tsx`, `app/api/submissions/route.ts`, and `migrations/0004_submissions_and_reports.sql`.
+- **Official PSA PSGC Importer:** Added `scripts/import-psgc-cebu.mjs` to convert official PSA PSGC CSV exports into D1 SQL seed migrations without inventing codes.
+
+### Changed
+- Wired `/map` and `/submit` into desktop and mobile navigation.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

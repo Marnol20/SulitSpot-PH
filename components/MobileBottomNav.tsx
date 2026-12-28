@@ -29,9 +29,9 @@ const MOBILE_TABS = [
     icon: "calendar" as const,
   },
   {
-    href: "/#coverage",
-    label: "Cebu 53",
-    match: () => false,
+    href: "/map",
+    label: "Map",
+    match: (path: string) => path.startsWith("/map"),
     icon: "pin" as const,
   },
 ];
