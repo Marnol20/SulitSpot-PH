@@ -45,17 +45,19 @@ export default function HomePage() {
               consumers.
             </p>
 
-            {/* Search Preview Bar (UI foundation for upcoming search milestone) */}
+            {/* Discovery Search Bar — submits directly to /explore?q=... */}
             <form
-              action="#categories"
+              action="/explore"
+              method="GET"
               className="mt-7 flex flex-col gap-3 rounded-2xl border border-navy-700 bg-navy-800/80 p-3 sm:flex-row sm:items-center"
-              aria-label="Discovery search preview"
+              aria-label="Search Cebu places, activities, and events"
             >
               <label htmlFor="discovery-search" className="sr-only">
                 Search places, activities, or events
               </label>
               <input
                 id="discovery-search"
+                name="q"
                 type="search"
                 placeholder="Search restaurants, island hopping, events in Cebu..."
                 className="w-full rounded-xl border border-navy-700 bg-navy-900 px-4 py-2.5 text-sm text-white placeholder:text-slate-400 focus:border-accent-600 focus:outline-none"
@@ -64,13 +66,13 @@ export default function HomePage() {
                 type="submit"
                 className="shrink-0 rounded-xl bg-accent-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Browse Categories
+                Explore Cebu
               </button>
             </form>
 
             <p className="mt-3 text-xs text-slate-400">
-              Live search and location filters will be connected in the next development
-              milestone.
+              Filter by category or any of the 53 Cebu Local Government Units on the
+              Explore page.
             </p>
           </div>
         </div>

@@ -4,10 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 
 const NAV_LINKS = [
-  { href: "#categories", label: "Categories" },
-  { href: "#coverage", label: "Cebu Coverage" },
-  { href: "#sample-previews", label: "Sample Previews" },
-  { href: "#how-it-works", label: "How It Works" },
+  { href: "/explore", label: "Explore" },
+  { href: "/#categories", label: "Categories" },
+  { href: "/#coverage", label: "Cebu Coverage" },
+  { href: "/#how-it-works", label: "How It Works" },
 ];
 
 export function Navbar() {

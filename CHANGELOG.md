@@ -2,6 +2,17 @@
 
 All notable changes to **SulitSpot PH** are documented in this file.
 
+## [0.2.0] - 2026-12-28
+
+### Added
+- **Normalized D1 Schema:** Created `migrations/0001_initial_schema.sql` with PSA PSGC `locations`, `categories`, `listings`, and `activity_packages` tables.
+- **53 Cebu LGUs Dataset:** Added `lib/cebu-lgus.ts` covering all 3 Highly Urbanized Cities, 6 Component Cities, and 44 Municipalities.
+- **Interactive Explore Page (`/explore`):** Added `app/explore/page.tsx` and `components/ExploreFilters.tsx` with keyword search, category filter, and grouped 53-LGU location filter.
+- **Listing Detail Page (`/listings/[slug]`):** Added `app/listings/[slug]/page.tsx` with transparent metadata and sample package price comparison layout.
+
+### Configured
+- Enabled Cloudflare Workers Logs and Traces (`observability`) in `cloudflare.config.ts`.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

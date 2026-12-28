@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { DiscoveryCategory } from "@/lib/categories";
 
 function CategoryIcon({ icon }: { icon: DiscoveryCategory["icon"] }) {
@@ -48,28 +49,35 @@ function CategoryIcon({ icon }: { icon: DiscoveryCategory["icon"] }) {
 
 export function CategoryCard({ category }: { category: DiscoveryCategory }) {
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-colors hover:border-slate-300">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50">
-          <CategoryIcon icon={category.icon} />
+    <Link
+      href={`/explore?category=${category.slug}`}
+      className="group block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
+    >
+      <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-colors group-hover:border-accent-600/50">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50">
+            <CategoryIcon icon={category.icon} />
+          </div>
+          <h3 className="text-base font-semibold text-navy-900 group-hover:text-accent-700">
+            {category.name}
+          </h3>
         </div>
-        <h3 className="text-base font-semibold text-navy-900">{category.name}</h3>
-      </div>
 
-      <p className="mt-3 text-sm leading-relaxed text-slate-600">
-        {category.description}
-      </p>
+        <p className="mt-3 text-sm leading-relaxed text-slate-600">
+          {category.description}
+        </p>
 
-      <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={`${category.name} examples`}>
-        {category.examples.map((item) => (
-          <li
-            key={item}
-            className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
-          >
-            {item}
-          </li>
-        ))}
-      </ul>
-    </article>
+        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={`${category.name} examples`}>
+          {category.examples.map((item) => (
+            <li
+              key={item}
+              className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+            >
+              {item}
+            </li>
+          ))}
+        </ul>
+      </article>
+    </Link>
   );
 }
