@@ -38,7 +38,7 @@ export async function GET() {
     const res = await db
       .prepare(
         `SELECT l.id, l.slug, l.title, l.status, l.verification_status, l.last_verified_at,
-                l.price_min_centavos, l.price_max_centavos, l.source_url, l.publish_at,
+                l.price_min_centavos, l.price_max_centavos, l.source_url, l.image_url, l.publish_at,
                 c.name AS category_name, loc.name AS lgu_name
          FROM listings l
          LEFT JOIN categories c ON c.id = l.category_id
@@ -79,6 +79,7 @@ export async function POST(request: Request) {
         priceMinPhp?: number;
         priceMaxPhp?: number;
         sourceUrl?: string;
+        imageUrl?: string;
         status?: string;
         publishAt?: string;
       }>;
@@ -90,6 +91,7 @@ export async function POST(request: Request) {
       priceMinPhp?: number;
       priceMaxPhp?: number;
       sourceUrl?: string;
+      imageUrl?: string;
       status?: string;
       publishAt?: string;
     };
@@ -142,14 +144,15 @@ export async function POST(request: Request) {
             ? item.status
             : "draft";
         const sourceUrl = (item.sourceUrl ?? "").trim() || null;
+        const imageUrl = (item.imageUrl ?? "").trim() || null;
         const verificationStatus = sourceUrl ? "verified" : "unverified";
         const lastVerifiedAt = sourceUrl ? new Date().toISOString() : null;
 
         await db
           .prepare(
             `INSERT INTO listings
-              (slug, title, category_id, lgu_psgc_code, description, address, price_min_centavos, price_max_centavos, source_url, verification_status, last_verified_at, status, publish_at, is_sample)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+              (slug, title, category_id, lgu_psgc_code, description, address, price_min_centavos, price_max_centavos, source_url, image_url, verification_status, last_verified_at, status, publish_at, is_sample)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
           )
           .bind(
             slug,
@@ -161,6 +164,7 @@ export async function POST(request: Request) {
             priceMinCentavos,
             priceMaxCentavos,
             sourceUrl,
+            imageUrl,
             verificationStatus,
             lastVerifiedAt,
             status,
@@ -226,6 +230,7 @@ export async function POST(request: Request) {
         ? body.status
         : "draft";
     const sourceUrl = (body.sourceUrl ?? "").trim() || null;
+    const imageUrl = (body.imageUrl ?? "").trim() || null;
     const verificationStatus = sourceUrl ? "verified" : "unverified";
     const lastVerifiedAt = sourceUrl ? new Date().toISOString() : null;
     const publishAt =
@@ -236,8 +241,8 @@ export async function POST(request: Request) {
     await db
       .prepare(
         `INSERT INTO listings
-          (slug, title, category_id, lgu_psgc_code, description, address, price_min_centavos, price_max_centavos, source_url, verification_status, last_verified_at, status, publish_at, is_sample)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+          (slug, title, category_id, lgu_psgc_code, description, address, price_min_centavos, price_max_centavos, source_url, image_url, verification_status, last_verified_at, status, publish_at, is_sample)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
       )
       .bind(
         slug,
@@ -249,6 +254,7 @@ export async function POST(request: Request) {
         priceMinCentavos,
         priceMaxCentavos,
         sourceUrl,
+        imageUrl,
         verificationStatus,
         lastVerifiedAt,
         status,

@@ -50,7 +50,17 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
         </div>
       )}
 
-      <article className="mt-6 rounded-2xl border border-border-island bg-surface p-6 shadow-xs sm:p-8">
+      <article className="mt-6 overflow-hidden rounded-2xl border border-border-island bg-surface shadow-xs">
+        {listing.image && (
+          <div className="relative aspect-16/9 w-full overflow-hidden bg-sand sm:aspect-21/9">
+            <img
+              src={listing.image}
+              alt={listing.title}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
+        <div className="p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-coral-soft px-3 py-1 text-xs font-semibold text-coral-text">
@@ -145,6 +155,7 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
             </div>
           </section>
         )}
+        </div>
       </article>
     </div>
   );

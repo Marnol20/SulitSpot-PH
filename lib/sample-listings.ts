@@ -19,6 +19,7 @@ export interface SampleListing {
   lguSlug: string;
   lguType: "Highly Urbanized City" | "Component City" | "Municipality";
   summary: string;
+  image?: string;
   priceNote: string;
   budgetTier: BudgetTierId;
   timePeriods: TimePeriodId[];

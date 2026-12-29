@@ -31,6 +31,7 @@ interface ListingRow {
   description: string;
   price_min_centavos: number | null;
   price_max_centavos: number | null;
+  image_url: string | null;
   verification_status: string;
   is_sample: number;
 }
@@ -165,6 +166,7 @@ export async function getListings(filters: {
         l.description,
         l.price_min_centavos,
         l.price_max_centavos,
+        l.image_url,
         l.verification_status,
         l.is_sample
       FROM listings l
@@ -186,6 +188,7 @@ export async function getListings(filters: {
       lguSlug: row.lgu_slug,
       lguType: formatLguType(row.lgu_type),
       summary: row.description,
+      image: row.image_url || undefined,
       priceNote: formatPriceRange(row.price_min_centavos, row.price_max_centavos),
       budgetTier: "300-500",
       timePeriods: ["morning", "noon", "afternoon", "evening"],
@@ -230,6 +233,7 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailResul
           l.description,
           l.price_min_centavos,
           l.price_max_centavos,
+          l.image_url,
           l.verification_status,
           l.is_sample
         FROM listings l
@@ -280,6 +284,7 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailResul
         lguSlug: row.lgu_slug,
         lguType: formatLguType(row.lgu_type),
         summary: row.description,
+        image: row.image_url || undefined,
         priceNote: formatPriceRange(row.price_min_centavos, row.price_max_centavos),
         budgetTier: "300-500",
         timePeriods: ["morning", "noon", "afternoon", "evening"],

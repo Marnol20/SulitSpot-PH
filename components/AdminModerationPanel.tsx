@@ -55,6 +55,8 @@ export function AdminModerationPanel() {
   const [lguSlug, setLguSlug] = useState("cebu-city");
   const [description, setDescription] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [publishAt, setPublishAt] = useState("");
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -149,6 +151,28 @@ export function AdminModerationPanel() {
     }
   }
 
+  async function handleImageUpload(file: File) {
+    setUploadingImage(true);
+    setFormMessage(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
+      if (!res.ok || !data.ok || !data.url) {
+        setFormMessage(data.message ?? "Image upload failed.");
+      } else {
+        setImageUrl(data.url);
+        setFormMessage("Image uploaded to Cloudflare R2!");
+      }
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
   async function handleCreateListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -163,6 +187,7 @@ export function AdminModerationPanel() {
           lguSlug,
           description,
           sourceUrl,
+          imageUrl: imageUrl || undefined,
           publishAt: publishAt || undefined,
           status: "draft",
         }),
@@ -179,6 +204,7 @@ export function AdminModerationPanel() {
         setTitle("");
         setDescription("");
         setSourceUrl("");
+        setImageUrl("");
         setPublishAt("");
         await loadData();
       }
@@ -456,6 +482,53 @@ export function AdminModerationPanel() {
                 onChange={(e) => setDescription(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-border-strong bg-cream px-3 py-2 text-sm text-forest focus:border-ocean focus:bg-surface focus:outline-none"
               />
+            </div>
+
+            <div>
+              <label htmlFor="adm-img-url" className="block text-xs font-semibold text-ocean">
+                Listing Photo (Paste Image URL or Upload)
+              </label>
+              <input
+                id="adm-img-url"
+                type="url"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://... or upload below"
+                className="mt-1 w-full rounded-xl border border-border-strong bg-cream px-3 py-2 text-sm text-forest"
+              />
+              <div className="mt-2 flex items-center gap-2">
+                <label className="btn-press inline-flex cursor-pointer items-center rounded-lg border border-border-strong bg-cream px-3 py-1.5 text-xs font-semibold text-ocean hover:bg-sand-subtle">
+                  {uploadingImage ? "Uploading..." : "Upload Image (R2)"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    disabled={uploadingImage}
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleImageUpload(file);
+                    }}
+                  />
+                </label>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl("")}
+                    className="text-xs font-medium text-coral-text hover:underline"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              {imageUrl && (
+                <div className="mt-2 overflow-hidden rounded-xl border border-sand bg-sand-subtle">
+                  <img
+                    src={imageUrl}
+                    alt="Listing preview"
+                    className="h-32 w-full object-cover"
+                  />
+                </div>
+              )}
             </div>
 
             <div>
