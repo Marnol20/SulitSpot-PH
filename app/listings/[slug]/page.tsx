@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { HowToGetThereSection } from "@/components/HowToGetThereSection";
 import { getListingBySlug } from "@/lib/db";
 
 interface ListingDetailPageProps {
@@ -155,6 +156,12 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
             </div>
           </section>
         )}
+
+        <HowToGetThereSection
+          destinationName={listing.title}
+          lguName={listing.locationLabel}
+          routes={listing.transportationRoutes ?? []}
+        />
         </div>
       </article>
     </div>

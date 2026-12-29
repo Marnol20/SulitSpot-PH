@@ -1,5 +1,6 @@
 import { SAMPLE_LISTINGS, type SampleListing, type SamplePackageOption } from "@/lib/sample-listings";
 import type { BudgetTierId, TimePeriodId } from "@/lib/time-discovery";
+import type { TransportationRoute, TransportVerificationStatus } from "@/lib/transportation";
 
 /**
  * Minimal typed subset of the Cloudflare D1 binding interface used by SulitSpot PH.
@@ -272,6 +273,68 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailResul
       exclusions: pkg.exclusions ?? "None listed",
     }));
 
+    let transportationRoutes: TransportationRoute[] = [];
+    try {
+      const routeRes = await db
+        .prepare(
+          `SELECT * FROM transportation_routes
+           WHERE listing_id = ?
+           ORDER BY starting_point ASC, id ASC`
+        )
+        .bind(row.id)
+        .all<Record<string, unknown>>();
+
+      const parseArr = (raw: unknown): string[] => {
+        if (typeof raw !== "string") return [];
+        try {
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.map(String) : [];
+        } catch {
+          return [];
+        }
+      };
+
+      transportationRoutes = routeRes.results.map((r) => ({
+        id: Number(r.id),
+        listingId: Number(r.listing_id),
+        startingPoint: String(r.starting_point),
+        transportationType: String(r.transportation_type),
+        routeName: (r.route_name as string | null) ?? undefined,
+        boardingLocation: (r.boarding_location as string | null) ?? undefined,
+        dropOffLocation: (r.drop_off_location as string | null) ?? undefined,
+        transferPoints: parseArr(r.transfer_points_json),
+        directions: parseArr(r.directions_json),
+        walkingDistanceM:
+          typeof r.walking_distance_m === "number" ? r.walking_distance_m : undefined,
+        walkingDurationMin:
+          typeof r.walking_duration_min === "number" ? r.walking_duration_min : undefined,
+        walkingDirections: parseArr(r.walking_directions_json),
+        estimatedMinTravelTime:
+          typeof r.estimated_min_travel_time === "number" ? r.estimated_min_travel_time : undefined,
+        estimatedMaxTravelTime:
+          typeof r.estimated_max_travel_time === "number" ? r.estimated_max_travel_time : undefined,
+        estimatedMinFarePhp:
+          typeof r.estimated_min_fare_centavos === "number"
+            ? Math.round(r.estimated_min_fare_centavos / 100)
+            : undefined,
+        estimatedMaxFarePhp:
+          typeof r.estimated_max_fare_centavos === "number"
+            ? Math.round(r.estimated_max_fare_centavos / 100)
+            : undefined,
+        fareBasis: (r.fare_basis as string | null) ?? undefined,
+        googleMapsUrl: (r.google_maps_url as string | null) ?? undefined,
+        walkingMapsUrl: (r.walking_maps_url as string | null) ?? undefined,
+        sourceUrl: (r.source_url as string | null) ?? undefined,
+        verificationStatus:
+          (r.verification_status as TransportVerificationStatus) ?? "pending_verification",
+        isManuallyVerified: Number(r.is_manually_verified) === 1,
+        adminNotes: (r.admin_notes as string | null) ?? undefined,
+        lastVerifiedAt: (r.last_verified_at as string | null) ?? undefined,
+      }));
+    } catch {
+      // Graceful fallback if transportation_routes table is not yet migrated
+    }
+
     return {
       source: "d1",
       listing: {
@@ -295,6 +358,7 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailResul
               ? "Verified listing"
               : "Unverified listing",
         samplePackages: samplePackages.length > 0 ? samplePackages : undefined,
+        transportationRoutes,
       },
     };
   } catch {

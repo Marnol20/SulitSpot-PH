@@ -4,6 +4,7 @@ import { useEffect, useState, type ClipboardEvent, type FormEvent } from "react"
 import { DISCOVERY_CATEGORIES } from "@/lib/categories";
 import { CEBU_LGUS } from "@/lib/cebu-lgus";
 import { BulkUploadStudio } from "@/components/BulkUploadStudio";
+import { AdminRoutesPanel } from "@/components/AdminRoutesPanel";
 
 interface SubmissionItem {
   id: number;
@@ -74,6 +75,7 @@ export function AdminModerationPanel() {
 
   // Inline edit listing state
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [routesListingId, setRoutesListingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editPriceMin, setEditPriceMin] = useState("");
@@ -864,9 +866,24 @@ export function AdminModerationPanel() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          editingId === item.id ? setEditingId(null) : startEditListing(item)
-                        }
+                        onClick={() => {
+                          setEditingId(null);
+                          setRoutesListingId(routesListingId === item.id ? null : item.id);
+                        }}
+                        className="btn-press rounded-lg border border-seaglass-border bg-seaglass-soft px-2.5 py-1.5 text-xs font-semibold text-seaglass-text hover:bg-seaglass-border/60"
+                      >
+                        {routesListingId === item.id ? "Close Routes" : "Routes"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRoutesListingId(null);
+                          if (editingId === item.id) {
+                            setEditingId(null);
+                          } else {
+                            startEditListing(item);
+                          }
+                        }}
                         className="btn-press rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs font-semibold text-ocean hover:bg-sand-subtle"
                       >
                         {editingId === item.id ? "Close" : "Edit"}
@@ -1008,6 +1025,10 @@ export function AdminModerationPanel() {
                         </button>
                       </div>
                     </div>
+                  )}
+
+                  {routesListingId === item.id && (
+                    <AdminRoutesPanel listingId={item.id} listingTitle={item.title} />
                   )}
                 </div>
               ))

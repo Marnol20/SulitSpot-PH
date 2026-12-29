@@ -1,4 +1,5 @@
 import type { BudgetTierId, TimePeriodId } from "@/lib/time-discovery";
+import type { TransportationRoute } from "@/lib/transportation";
 
 export interface SamplePackageOption {
   providerName: string;
@@ -27,6 +28,7 @@ export interface SampleListing {
   imageSrc?: string;
   imageAlt?: string;
   samplePackages?: SamplePackageOption[];
+  transportationRoutes?: TransportationRoute[];
 }
 
 /**
