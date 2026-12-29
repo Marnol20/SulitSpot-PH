@@ -5,6 +5,7 @@ import { DISCOVERY_CATEGORIES } from "@/lib/categories";
 import { CEBU_LGUS } from "@/lib/cebu-lgus";
 import { BulkUploadStudio } from "@/components/BulkUploadStudio";
 import { AdminRoutesPanel } from "@/components/AdminRoutesPanel";
+import { AdminOverviewPanel } from "@/components/AdminOverviewPanel";
 
 interface SubmissionItem {
   id: number;
@@ -45,7 +46,9 @@ interface RotationRunItem {
 }
 
 export function AdminModerationPanel() {
-  const [tab, setTab] = useState<"submissions" | "listings" | "bulk" | "rotation">("listings");
+  const [tab, setTab] = useState<"overview" | "submissions" | "listings" | "bulk" | "rotation">(
+    "overview"
+  );
   const [listingFilter, setListingFilter] = useState<
     "all" | "needs_image" | "missing_price" | "scheduled" | "published"
   >("all");
@@ -375,7 +378,18 @@ export function AdminModerationPanel() {
       )}
 
       {/* Tab Switcher */}
-      <div className="flex gap-2 border-b border-border-island pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-border-island pb-3">
+        <button
+          type="button"
+          onClick={() => setTab("overview")}
+          className={`btn-press rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${
+            tab === "overview"
+              ? "bg-ocean text-white"
+              : "border border-border-island bg-surface text-ocean hover:bg-sand-subtle"
+          }`}
+        >
+          Overview &amp; Smart Tasks
+        </button>
         <button
           type="button"
           onClick={() => setTab("submissions")}
@@ -424,6 +438,8 @@ export function AdminModerationPanel() {
 
       {loading ? (
         <p className="text-sm text-forest-secondary">Loading admin records...</p>
+      ) : tab === "overview" ? (
+        <AdminOverviewPanel onNavigateTab={(next) => setTab(next)} />
       ) : tab === "bulk" ? (
         <BulkUploadStudio onImportComplete={loadData} />
       ) : tab === "rotation" ? (
