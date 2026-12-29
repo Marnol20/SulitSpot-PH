@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ClipboardEvent, type FormEvent } from "react";
 import { DISCOVERY_CATEGORIES } from "@/lib/categories";
 import { CEBU_LGUS } from "@/lib/cebu-lgus";
 import { BulkUploadStudio } from "@/components/BulkUploadStudio";
@@ -171,6 +171,24 @@ export function AdminModerationPanel() {
     if (data.ok) {
       setRotationEnabled(next);
       setRotationMessage(data.message ?? null);
+    }
+  }
+
+  function handlePasteImage(
+    event: ClipboardEvent<HTMLInputElement>,
+    uploader: (file: File) => Promise<void>
+  ) {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith("image/")) {
+        const file = items[i].getAsFile();
+        if (file) {
+          event.preventDefault();
+          void uploader(file);
+          return;
+        }
+      }
     }
   }
 
@@ -629,7 +647,8 @@ export function AdminModerationPanel() {
                 type="url"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://... or upload below"
+                onPaste={(e) => handlePasteImage(e, handleImageUpload)}
+                placeholder="Paste image (Ctrl+V), image URL, or upload below"
                 className="mt-1 w-full rounded-xl border border-border-strong bg-cream px-3 py-2 text-sm text-forest"
               />
               <div className="mt-2 flex items-center gap-2">
@@ -927,7 +946,8 @@ export function AdminModerationPanel() {
                             type="url"
                             value={editImageUrl}
                             onChange={(e) => setEditImageUrl(e.target.value)}
-                            placeholder="https://... or upload"
+                            onPaste={(e) => handlePasteImage(e, handleEditImageUpload)}
+                            placeholder="Paste image (Ctrl+V), image URL, or upload"
                             className="w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
                           />
                           <label className="btn-press inline-flex shrink-0 cursor-pointer items-center rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs font-semibold text-ocean hover:bg-sand-subtle">
