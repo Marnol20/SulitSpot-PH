@@ -19,8 +19,8 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      // Uncomment after creating your free-tier D1 database and R2 bucket in Cloudflare:
-      // DB: bindings.d1({ id: "<YOUR_D1_DATABASE_ID>" }),
+      DB: bindings.d1({ id: "d1bc32fb-66ae-43dd-9ec9-c811890c0c8f" }),
+      // Uncomment after creating your free-tier R2 bucket in Cloudflare:
       // MEDIA_BUCKET: bindings.r2({ bucketName: "sulitspot-ph-media" }),
     },
   }),
