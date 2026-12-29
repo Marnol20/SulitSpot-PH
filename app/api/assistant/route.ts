@@ -1,31 +1,33 @@
 import { NextResponse } from "next/server";
-import { getListings } from "@/lib/db";
+import { getListingBySlug, getListings } from "@/lib/db";
+import {
+  buildGroundedReply,
+  detectUserIntent,
+  rankRecommendations,
+  SULITSPOT_CORE_INSTRUCTIONS,
+  SULITSPOT_WEBSITE_KNOWLEDGE,
+  type AssistantContext,
+  type ConversationTurn,
+} from "@/lib/ai-core";
 import type { BudgetTierId, TimePeriodId } from "@/lib/time-discovery";
 
-interface AssistantContext {
-  pathname?: string;
-  category?: string;
-  lgu?: string;
-  locationName?: string;
-  latitude?: number | null;
-  longitude?: number | null;
-  budget?: string;
-  time?: string;
-}
-
 /**
- * Location-aware, grounded AI Discovery Assistant endpoint.
- * Strictly uses ONLY verified or clearly labeled listings returned by lib/db.ts.
- * Never fabricates businesses, prices, schedules, availability, or booking links.
+ * SulitSpot PH AI Core Intelligence Endpoint.
+ * Grounded strictly in real Cloudflare D1 listings and transportation routes.
+ * Supports multi-turn conversation memory, website help, price comparisons,
+ * time-based discovery, and "How to Get There" directions.
  */
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       message?: string;
       context?: AssistantContext;
+      history?: ConversationTurn[];
     };
+
     const message = (body.message ?? "").trim();
     const context = body.context;
+    const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
 
     if (!message) {
       return NextResponse.json(
@@ -34,29 +36,45 @@ export async function POST(request: Request) {
       );
     }
 
+    const intent = detectUserIntent(message, history);
+    const effectiveCategory = intent.categorySlug || context?.category || undefined;
+    const effectiveLgu = intent.lguSlug || context?.lgu || undefined;
+    const effectiveTime = (intent.timePeriod || context?.time || undefined) as
+      | TimePeriodId
+      | undefined;
+
     const { listings, source } = await getListings({
-      categorySlug: context?.category || undefined,
-      lguSlug: context?.lgu || undefined,
+      categorySlug: effectiveCategory,
+      lguSlug: effectiveLgu,
       budgetTier: (context?.budget as BudgetTierId) || undefined,
-      timePeriod: (context?.time as TimePeriodId) || undefined,
+      timePeriod: effectiveTime,
     });
 
-    const queryLower = message.toLowerCase();
-    const matched = listings.filter((item) => {
-      const hay =
-        `${item.title} ${item.category} ${item.locationLabel} ${item.summary} ${item.timePeriods.join(" ")}`.toLowerCase();
-      const tokens = queryLower.split(/\s+/).filter((t) => t.length > 2);
-      return tokens.some((token) => hay.includes(token));
-    });
+    // If strict filters returned 0 results, widen to all published listings so ranking can still help
+    const pool =
+      listings.length > 0 ? listings : (await getListings({})).listings;
 
-    const candidates = matched.length > 0 ? matched : listings;
-    const areaLabel = context?.locationName || "Cebu";
+    const ranked = rankRecommendations(pool, intent, context);
+    const topMatches = ranked.slice(0, 3);
+
+    // Enrich top match with live D1 transportation routes when user asks "How to Get There"
+    if (intent.kind === "how_to_get_there" && topMatches[0]) {
+      const detail = await getListingBySlug(topMatches[0].slug);
+      if (detail.listing?.transportationRoutes) {
+        topMatches[0] = {
+          ...topMatches[0],
+          transportationRoutes: detail.listing.transportationRoutes,
+        };
+      }
+    }
+
+    const areaLabel = intent.lguName || context?.locationName || "Cebu";
 
     const apiKey = process.env.OPENAI_API_KEY;
     if (apiKey) {
       try {
-        const contextJson = JSON.stringify(
-          candidates.map((c) => ({
+        const listingsJson = JSON.stringify(
+          topMatches.map((c) => ({
             title: c.title,
             slug: c.slug,
             category: c.category,
@@ -64,6 +82,7 @@ export async function POST(request: Request) {
             priceNote: c.priceNote,
             verification: c.verificationLabel,
             summary: c.summary,
+            transportationRoutes: c.transportationRoutes?.slice(0, 2),
           }))
         );
 
@@ -79,12 +98,17 @@ export async function POST(request: Request) {
             messages: [
               {
                 role: "system",
-                content:
-                  "You are SulitSpot AI, a friendly Cebu local discovery guide. ONLY recommend places from the provided JSON list. Never invent businesses, prices, schedules, or booking links. Clearly mention when a listing is a sample preview. Keep replies short and practical.",
+                content: `${SULITSPOT_CORE_INSTRUCTIONS}\n\nWebsite Knowledge:\n${JSON.stringify(
+                  SULITSPOT_WEBSITE_KNOWLEDGE
+                )}`,
               },
+              ...history.map((turn) => ({
+                role: turn.role,
+                content: turn.text,
+              })),
               {
                 role: "user",
-                content: `Location context: ${areaLabel}\nFilters: category=${context?.category ?? "any"}, budget=${context?.budget ?? "any"}, time=${context?.time ?? "any"}\nUser message: ${message}\n\nAvailable listings:\n${contextJson}`,
+                content: `Context: area=${areaLabel}, intent=${intent.kind}, category=${effectiveCategory ?? "any"}, time=${effectiveTime ?? "any"}, budget=${context?.budget ?? "any"}\nUser message: ${message}\n\nLive database listings:\n${listingsJson}`,
               },
             ],
           }),
@@ -100,27 +124,31 @@ export async function POST(request: Request) {
               ok: true,
               mode: "openai",
               source,
+              intent: intent.kind,
               reply,
-              recommendations: candidates.slice(0, 3),
+              recommendations: intent.kind === "website_help" ? [] : topMatches,
             });
           }
         }
       } catch {
-        // Fall through to grounded local matcher
+        // Fall through cleanly to grounded local intelligence
       }
     }
 
-    const reply =
-      candidates.length > 0
-        ? `Here are places you might enjoy around ${areaLabel} based on your current preferences. Tap "Show on Map" on any card to view its location.`
-        : `I didn't find any listings matching those exact filters around ${areaLabel} yet. Try clearing a filter or choosing another Cebu city or town.`;
+    const reply = buildGroundedReply({
+      intent,
+      ranked: topMatches,
+      areaLabel,
+      source,
+    });
 
     return NextResponse.json({
       ok: true,
       mode: "grounded-local",
       source,
+      intent: intent.kind,
       reply,
-      recommendations: candidates.slice(0, 3),
+      recommendations: intent.kind === "website_help" ? [] : topMatches,
     });
   } catch {
     return NextResponse.json(

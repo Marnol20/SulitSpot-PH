@@ -16,7 +16,7 @@ const GREETING_DISMISSED_KEY = "sulitspot_ai_greeting_dismissed";
 
 const INITIAL_MESSAGE: ChatMessage = {
   role: "assistant",
-  text: "Hi! I'm SulitSpot AI, your Cebu discovery guide. Tell me your location, budget, or what you're in the mood for, and I'll help you find great places, activities, and events!",
+  text: "Hi! Welcome to SulitSpot PH. What are you looking for today? I can help you discover places, activities, events, prices, and commute directions around Cebu.",
 };
 
 const QUICK_LOCATIONS = [
@@ -122,6 +122,7 @@ export function FloatingAIAssistant() {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
+    const recentHistory = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }));
     setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
     setInput("");
     setLoading(true);
@@ -132,6 +133,7 @@ export function FloatingAIAssistant() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
+          history: recentHistory,
           context: {
             pathname,
             category: overrides?.category ?? discovery.categorySlug,
