@@ -37,7 +37,7 @@ export async function GET() {
   try {
     const res = await db
       .prepare(
-        `SELECT l.id, l.slug, l.title, l.status, l.verification_status, l.last_verified_at,
+        `SELECT l.id, l.slug, l.title, l.description, l.status, l.verification_status, l.last_verified_at,
                 l.price_min_centavos, l.price_max_centavos, l.source_url, l.image_url, l.publish_at,
                 c.name AS category_name, loc.name AS lgu_name
          FROM listings l
@@ -286,22 +286,113 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { id?: number; status?: string };
+    const body = (await request.json()) as {
+      id?: number;
+      status?: string;
+      title?: string;
+      description?: string;
+      priceMinPhp?: number | null;
+      priceMaxPhp?: number | null;
+      imageUrl?: string | null;
+      sourceUrl?: string | null;
+      publishAt?: string | null;
+    };
     const id = Number(body.id);
-    const status = body.status;
 
-    if (
-      !Number.isInteger(id) ||
-      (status !== "draft" && status !== "published" && status !== "expired" && status !== "archived")
-    ) {
-      return NextResponse.json({ ok: false, message: "Invalid status update." }, { status: 400 });
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json({ ok: false, message: "Invalid listing ID." }, { status: 400 });
     }
 
+    // Status-only quick update
+    if (
+      body.status &&
+      body.title === undefined &&
+      body.description === undefined &&
+      body.priceMinPhp === undefined &&
+      body.priceMaxPhp === undefined &&
+      body.imageUrl === undefined &&
+      body.sourceUrl === undefined &&
+      body.publishAt === undefined
+    ) {
+      if (
+        body.status !== "draft" &&
+        body.status !== "published" &&
+        body.status !== "expired" &&
+        body.status !== "archived"
+      ) {
+        return NextResponse.json({ ok: false, message: "Invalid status update." }, { status: 400 });
+      }
+
+      await db
+        .prepare(
+          "UPDATE listings SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?"
+        )
+        .bind(body.status, id)
+        .run();
+
+      return NextResponse.json({ ok: true });
+    }
+
+    // Full inline edit update
+    const updates: string[] = [];
+    const values: unknown[] = [];
+
+    if (typeof body.title === "string" && body.title.trim().length >= 2) {
+      updates.push("title = ?");
+      values.push(body.title.trim());
+    }
+    if (typeof body.description === "string" && body.description.trim().length >= 10) {
+      updates.push("description = ?");
+      values.push(body.description.trim());
+    }
+    if (body.priceMinPhp !== undefined) {
+      updates.push("price_min_centavos = ?");
+      values.push(
+        typeof body.priceMinPhp === "number" && body.priceMinPhp >= 0
+          ? Math.round(body.priceMinPhp * 100)
+          : null
+      );
+    }
+    if (body.priceMaxPhp !== undefined) {
+      updates.push("price_max_centavos = ?");
+      values.push(
+        typeof body.priceMaxPhp === "number" && body.priceMaxPhp >= 0
+          ? Math.round(body.priceMaxPhp * 100)
+          : null
+      );
+    }
+    if (body.imageUrl !== undefined) {
+      updates.push("image_url = ?");
+      values.push((body.imageUrl ?? "").trim() || null);
+    }
+    if (body.sourceUrl !== undefined) {
+      const cleanSource = (body.sourceUrl ?? "").trim() || null;
+      updates.push("source_url = ?");
+      values.push(cleanSource);
+      updates.push("verification_status = ?");
+      values.push(cleanSource ? "verified" : "unverified");
+      updates.push("last_verified_at = ?");
+      values.push(cleanSource ? new Date().toISOString() : null);
+    }
+    if (body.publishAt !== undefined) {
+      const cleanDate =
+        typeof body.publishAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.publishAt.trim())
+          ? body.publishAt.trim()
+          : null;
+      updates.push("publish_at = ?");
+      values.push(cleanDate);
+    }
+
+    if (updates.length === 0) {
+      return NextResponse.json({ ok: false, message: "No valid fields to update." }, { status: 400 });
+    }
+
+    updates.push("updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')");
+    values.push(id);
+
     await db
-      .prepare(
-        "UPDATE listings SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?"
-      )
-      .bind(status, id)
+      .prepare(`UPDATE listings SET ${updates.join(", ")} WHERE id = ?`)
+      .bind(...values)
       .run();
 
     return NextResponse.json({ ok: true });

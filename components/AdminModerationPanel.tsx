@@ -20,8 +20,13 @@ interface AdminListingItem {
   id: number;
   slug: string;
   title: string;
+  description?: string | null;
   status: string;
   verification_status: string;
+  price_min_centavos?: number | null;
+  price_max_centavos?: number | null;
+  source_url?: string | null;
+  image_url?: string | null;
   publish_at?: string | null;
   category_name: string | null;
   lgu_name: string | null;
@@ -54,12 +59,26 @@ export function AdminModerationPanel() {
   const [categorySlug, setCategorySlug] = useState(DISCOVERY_CATEGORIES[0]?.slug ?? "");
   const [lguSlug, setLguSlug] = useState("cebu-city");
   const [description, setDescription] = useState("");
+  const [priceMinPhp, setPriceMinPhp] = useState("");
+  const [priceMaxPhp, setPriceMaxPhp] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [publishAt, setPublishAt] = useState("");
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Inline edit listing state
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editPriceMin, setEditPriceMin] = useState("");
+  const [editPriceMax, setEditPriceMax] = useState("");
+  const [editImageUrl, setEditImageUrl] = useState("");
+  const [editSourceUrl, setEditSourceUrl] = useState("");
+  const [editPublishAt, setEditPublishAt] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [uploadingEditImage, setUploadingEditImage] = useState(false);
 
   // Bulk JSON import state
   const [bulkJson, setBulkJson] = useState("");
@@ -173,11 +192,76 @@ export function AdminModerationPanel() {
     }
   }
 
+  function startEditListing(item: AdminListingItem) {
+    setEditingId(item.id);
+    setEditTitle(item.title);
+    setEditDescription(item.description ?? "");
+    setEditPriceMin(
+      typeof item.price_min_centavos === "number"
+        ? String(Math.round(item.price_min_centavos / 100))
+        : ""
+    );
+    setEditPriceMax(
+      typeof item.price_max_centavos === "number"
+        ? String(Math.round(item.price_max_centavos / 100))
+        : ""
+    );
+    setEditImageUrl(item.image_url ?? "");
+    setEditSourceUrl(item.source_url ?? "");
+    setEditPublishAt(item.publish_at ?? "");
+  }
+
+  async function handleEditImageUpload(file: File) {
+    setUploadingEditImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as { ok: boolean; url?: string };
+      if (res.ok && data.ok && data.url) {
+        setEditImageUrl(data.url);
+      }
+    } finally {
+      setUploadingEditImage(false);
+    }
+  }
+
+  async function handleSaveEdit(id: number) {
+    setSavingEdit(true);
+    try {
+      const minVal = editPriceMin.trim() === "" ? null : Number(editPriceMin);
+      const maxVal = editPriceMax.trim() === "" ? null : Number(editPriceMax);
+      await fetch("/api/admin/listings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          title: editTitle,
+          description: editDescription,
+          priceMinPhp: minVal !== null && Number.isFinite(minVal) ? minVal : null,
+          priceMaxPhp: maxVal !== null && Number.isFinite(maxVal) ? maxVal : null,
+          imageUrl: editImageUrl,
+          sourceUrl: editSourceUrl,
+          publishAt: editPublishAt,
+        }),
+      });
+      setEditingId(null);
+      await loadData();
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   async function handleCreateListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setFormMessage(null);
     try {
+      const minVal = priceMinPhp.trim() === "" ? undefined : Number(priceMinPhp);
+      const maxVal = priceMaxPhp.trim() === "" ? undefined : Number(priceMaxPhp);
       const res = await fetch("/api/admin/listings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -186,6 +270,8 @@ export function AdminModerationPanel() {
           categorySlug,
           lguSlug,
           description,
+          priceMinPhp: minVal !== undefined && Number.isFinite(minVal) ? minVal : undefined,
+          priceMaxPhp: maxVal !== undefined && Number.isFinite(maxVal) ? maxVal : undefined,
           sourceUrl,
           imageUrl: imageUrl || undefined,
           publishAt: publishAt || undefined,
@@ -203,6 +289,8 @@ export function AdminModerationPanel() {
         );
         setTitle("");
         setDescription("");
+        setPriceMinPhp("");
+        setPriceMaxPhp("");
         setSourceUrl("");
         setImageUrl("");
         setPublishAt("");
@@ -484,6 +572,37 @@ export function AdminModerationPanel() {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="adm-min-php" className="block text-xs font-semibold text-ocean">
+                  Min Price (₱ PHP)
+                </label>
+                <input
+                  id="adm-min-php"
+                  type="number"
+                  min={0}
+                  value={priceMinPhp}
+                  onChange={(e) => setPriceMinPhp(e.target.value)}
+                  placeholder="e.g. 150"
+                  className="mt-1 w-full rounded-xl border border-border-strong bg-cream px-3 py-2 text-sm text-forest"
+                />
+              </div>
+              <div>
+                <label htmlFor="adm-max-php" className="block text-xs font-semibold text-ocean">
+                  Max Price (₱ PHP)
+                </label>
+                <input
+                  id="adm-max-php"
+                  type="number"
+                  min={0}
+                  value={priceMaxPhp}
+                  onChange={(e) => setPriceMaxPhp(e.target.value)}
+                  placeholder="e.g. 500"
+                  className="mt-1 w-full rounded-xl border border-border-strong bg-cream px-3 py-2 text-sm text-forest"
+                />
+              </div>
+            </div>
+
             <div>
               <label htmlFor="adm-img-url" className="block text-xs font-semibold text-ocean">
                 Listing Photo (Paste Image URL or Upload)
@@ -615,33 +734,186 @@ export function AdminModerationPanel() {
               listings.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-island bg-surface p-4"
+                  className="rounded-2xl border border-border-island bg-surface p-4"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-ocean">{item.title}</p>
-                      {item.status === "draft" && item.publish_at && (
-                        <span className="rounded-full bg-seaglass-soft px-2 py-0.5 text-[10px] font-semibold text-seaglass-text">
-                          Auto-publishes {item.publish_at}
-                        </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      {item.image_url && (
+                        <img
+                          src={item.image_url}
+                          alt={item.title}
+                          className="h-12 w-16 shrink-0 rounded-lg border border-sand object-cover"
+                        />
                       )}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-bold text-ocean">{item.title}</p>
+                          {item.status === "draft" && item.publish_at && (
+                            <span className="rounded-full bg-seaglass-soft px-2 py-0.5 text-[10px] font-semibold text-seaglass-text">
+                              Auto-publishes {item.publish_at}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-forest-muted">
+                          {item.category_name ?? "Uncategorized"} · {item.lgu_name ?? "Cebu"} ·{" "}
+                          {item.verification_status}
+                          {typeof item.price_min_centavos === "number" &&
+                            ` · ₱${Math.round(item.price_min_centavos / 100).toLocaleString("en-PH")}${
+                              typeof item.price_max_centavos === "number" &&
+                              item.price_max_centavos !== item.price_min_centavos
+                                ? `–₱${Math.round(item.price_max_centavos / 100).toLocaleString("en-PH")}`
+                                : ""
+                            }`}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-xs text-forest-muted">
-                      {item.category_name ?? "Uncategorized"} · {item.lgu_name ?? "Cebu"} ·{" "}
-                      {item.verification_status}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          editingId === item.id ? setEditingId(null) : startEditListing(item)
+                        }
+                        className="btn-press rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs font-semibold text-ocean hover:bg-sand-subtle"
+                      >
+                        {editingId === item.id ? "Close" : "Edit"}
+                      </button>
+                      <select
+                        aria-label={`Publication status for ${item.title}`}
+                        value={item.status}
+                        onChange={(e) => updateListingStatus(item.id, e.target.value)}
+                        className="rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs font-semibold text-ocean"
+                      >
+                        <option value="draft">Draft</option>
+                        <option value="published">Published</option>
+                        <option value="expired">Expired</option>
+                        <option value="archived">Archived</option>
+                      </select>
+                    </div>
                   </div>
-                  <select
-                    aria-label={`Publication status for ${item.title}`}
-                    value={item.status}
-                    onChange={(e) => updateListingStatus(item.id, e.target.value)}
-                    className="rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs font-semibold text-ocean"
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="published">Published</option>
-                    <option value="expired">Expired</option>
-                    <option value="archived">Archived</option>
-                  </select>
+
+                  {editingId === item.id && (
+                    <div className="mt-4 space-y-3 border-t border-sand pt-4">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-ocean">
+                          Title
+                        </label>
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-ocean">
+                          Description
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={editDescription}
+                          onChange={(e) => setEditDescription(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ocean">
+                            Min Price (₱ PHP)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={editPriceMin}
+                            onChange={(e) => setEditPriceMin(e.target.value)}
+                            placeholder="e.g. 150"
+                            className="mt-1 w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ocean">
+                            Max Price (₱ PHP)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={editPriceMax}
+                            onChange={(e) => setEditPriceMax(e.target.value)}
+                            placeholder="e.g. 500"
+                            className="mt-1 w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-ocean">
+                          Photo URL or Upload to R2
+                        </label>
+                        <div className="mt-1 flex gap-2">
+                          <input
+                            type="url"
+                            value={editImageUrl}
+                            onChange={(e) => setEditImageUrl(e.target.value)}
+                            placeholder="https://... or upload"
+                            className="w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
+                          />
+                          <label className="btn-press inline-flex shrink-0 cursor-pointer items-center rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs font-semibold text-ocean hover:bg-sand-subtle">
+                            {uploadingEditImage ? "Uploading..." : "Upload"}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/avif"
+                              disabled={uploadingEditImage}
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleEditImageUpload(file);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ocean">
+                            Verification Source URL
+                          </label>
+                          <input
+                            type="url"
+                            value={editSourceUrl}
+                            onChange={(e) => setEditSourceUrl(e.target.value)}
+                            placeholder="https://..."
+                            className="mt-1 w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-ocean">
+                            Auto-Publish Date
+                          </label>
+                          <input
+                            type="date"
+                            value={editPublishAt}
+                            onChange={(e) => setEditPublishAt(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-border-strong bg-cream px-2.5 py-1.5 text-xs text-forest"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-lg border border-border-strong bg-cream px-3 py-1.5 text-xs font-semibold text-ocean"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingEdit}
+                          onClick={() => handleSaveEdit(item.id)}
+                          className="btn-press rounded-lg bg-gold px-3.5 py-1.5 text-xs font-bold text-ocean hover:bg-gold-hover disabled:opacity-70"
+                        >
+                          {savingEdit ? "Saving..." : "Save Changes"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))
             )}
