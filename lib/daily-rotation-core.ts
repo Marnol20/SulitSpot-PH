@@ -249,7 +249,7 @@ export async function previewDailyRotation(
 
   const eligibleRes = await db
     .prepare(
-      `SELECT l.id, l.name, c.slug AS category_slug, l.lgu_psgc_code, l.verification_status
+      `SELECT l.id, l.title AS name, c.slug AS category_slug, l.lgu_psgc_code, l.verification_status
        FROM listings l
        JOIN categories c ON c.id = l.category_id
        WHERE l.status = 'published'
@@ -383,7 +383,7 @@ export async function runDailyRotation(
 
     const eligibleRes = await db
       .prepare(
-        `SELECT l.id, l.name, c.slug AS category_slug, l.lgu_psgc_code, l.verification_status
+        `SELECT l.id, l.title AS name, c.slug AS category_slug, l.lgu_psgc_code, l.verification_status
          FROM listings l
          JOIN categories c ON c.id = l.category_id
          WHERE l.status = 'published'
