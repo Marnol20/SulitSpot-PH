@@ -50,12 +50,6 @@ export function Navbar() {
 
         <div className="hidden items-center gap-3 md:flex">
           <Link
-            href="/login"
-            className="btn-press rounded-lg border border-ocean-border px-3.5 py-2 text-sm font-semibold text-cream/90 hover:bg-ocean-soft hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-          >
-            Sign In
-          </Link>
-          <Link
             href="/explore"
             className="btn-press rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-ocean hover:bg-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
@@ -135,14 +129,7 @@ export function Navbar() {
               </li>
             ))}
           </ul>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-ocean-border pt-3">
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full rounded-lg border border-ocean-border px-4 py-2.5 text-center text-sm font-semibold text-cream transition-colors hover:bg-ocean-soft"
-            >
-              Sign In
-            </Link>
+          <div className="mt-3 border-t border-ocean-border pt-3">
             <Link
               href="/explore"
               onClick={() => setMobileMenuOpen(false)}
