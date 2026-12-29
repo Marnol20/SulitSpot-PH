@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { DISCOVERY_CATEGORIES } from "@/lib/categories";
 import { CEBU_LGUS } from "@/lib/cebu-lgus";
+import { BulkUploadStudio } from "@/components/BulkUploadStudio";
 
 interface SubmissionItem {
   id: number;
@@ -43,7 +44,10 @@ interface RotationRunItem {
 }
 
 export function AdminModerationPanel() {
-  const [tab, setTab] = useState<"submissions" | "listings" | "rotation">("submissions");
+  const [tab, setTab] = useState<"submissions" | "listings" | "bulk" | "rotation">("listings");
+  const [listingFilter, setListingFilter] = useState<
+    "all" | "needs_image" | "missing_price" | "scheduled" | "published"
+  >("all");
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [listings, setListings] = useState<AdminListingItem[]>([]);
   const [rotationEnabled, setRotationEnabled] = useState(true);
@@ -364,6 +368,17 @@ export function AdminModerationPanel() {
         </button>
         <button
           type="button"
+          onClick={() => setTab("bulk")}
+          className={`btn-press rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${
+            tab === "bulk"
+              ? "bg-ocean text-white"
+              : "border border-border-island bg-surface text-ocean hover:bg-sand-subtle"
+          }`}
+        >
+          Bulk Upload
+        </button>
+        <button
+          type="button"
           onClick={() => setTab("rotation")}
           className={`btn-press rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${
             tab === "rotation"
@@ -377,6 +392,8 @@ export function AdminModerationPanel() {
 
       {loading ? (
         <p className="text-sm text-forest-secondary">Loading admin records...</p>
+      ) : tab === "bulk" ? (
+        <BulkUploadStudio onImportComplete={loadData} />
       ) : tab === "rotation" ? (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-island bg-surface p-5">
@@ -722,8 +739,53 @@ export function AdminModerationPanel() {
             </details>
           </form>
 
-          {/* Existing Listings Table */}
+          {/* Existing Listings Table + Monitoring Overview */}
           <div className="space-y-3 lg:col-span-7">
+            <div className="flex flex-wrap gap-2 rounded-2xl border border-border-island bg-surface p-3 text-xs">
+              {(
+                [
+                  { id: "all", label: `All (${listings.length})` },
+                  {
+                    id: "needs_image",
+                    label: `Needs Photo (${listings.filter((l) => !l.image_url).length})`,
+                  },
+                  {
+                    id: "missing_price",
+                    label: `Missing Price (${
+                      listings.filter(
+                        (l) =>
+                          typeof l.price_min_centavos !== "number" &&
+                          typeof l.price_max_centavos !== "number"
+                      ).length
+                    })`,
+                  },
+                  {
+                    id: "scheduled",
+                    label: `Scheduled (${
+                      listings.filter((l) => l.status === "draft" && Boolean(l.publish_at)).length
+                    })`,
+                  },
+                  {
+                    id: "published",
+                    label: `Published (${listings.filter((l) => l.status === "published").length})`,
+                  },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setListingFilter(f.id)}
+                  className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                    listingFilter === f.id
+                      ? "bg-ocean text-white"
+                      : "bg-sand-subtle text-ocean hover:bg-sand"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
             {listings.length === 0 ? (
               <div className="rounded-2xl border border-border-island bg-surface p-8 text-center">
                 <p className="text-sm font-semibold text-ocean">
@@ -731,7 +793,20 @@ export function AdminModerationPanel() {
                 </p>
               </div>
             ) : (
-              listings.map((item) => (
+              listings
+                .filter((item) => {
+                  if (listingFilter === "needs_image") return !item.image_url;
+                  if (listingFilter === "missing_price")
+                    return (
+                      typeof item.price_min_centavos !== "number" &&
+                      typeof item.price_max_centavos !== "number"
+                    );
+                  if (listingFilter === "scheduled")
+                    return item.status === "draft" && Boolean(item.publish_at);
+                  if (listingFilter === "published") return item.status === "published";
+                  return true;
+                })
+                .map((item) => (
                 <div
                   key={item.id}
                   className="rounded-2xl border border-border-island bg-surface p-4"

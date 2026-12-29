@@ -386,13 +386,19 @@ export async function runDailyRotation(
       await db
         .prepare(
           `UPDATE listings
-           SET status = 'published', updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
-           WHERE status = 'draft' AND publish_at IS NOT NULL AND publish_at <= ?`
+           SET status = 'published',
+               published_at = COALESCE(published_at, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+               updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+           WHERE status = 'draft'
+             AND publish_at IS NOT NULL
+             AND publish_at <= ?
+             AND length(trim(title)) >= 2
+             AND length(trim(description)) >= 10`
         )
         .bind(rotationDate)
         .run();
     } catch {
-      // Graceful fallback if publish_at column is not yet migrated in an older local DB
+      // Graceful fallback if publish_at / published_at columns are not yet migrated
     }
 
     const eligibleRes = await db
