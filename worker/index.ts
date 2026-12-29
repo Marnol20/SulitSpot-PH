@@ -1,8 +1,9 @@
 import fetchHandler from "vinext/server/fetch-handler";
 import { runDailyRotation, type RotationD1 } from "../lib/daily-rotation-core";
+import { syncEventLifecycle, type EventD1 } from "../lib/events-engine";
 
 interface WorkerEnv {
-  DB?: RotationD1;
+  DB?: RotationD1 & EventD1;
   [key: string]: unknown;
 }
 
@@ -56,6 +57,11 @@ const worker = {
           `[SulitSpot Cron] Failed for ${result.rotationDate}: ${result.message}`
         );
       }
+
+      const eventSync = await syncEventLifecycle(env.DB, scheduledAt);
+      console.log(
+        `[SulitSpot Cron] Event lifecycle sync (${eventSync.todayPht}): ok=${eventSync.ok}`
+      );
     })();
 
     ctx.waitUntil(task);

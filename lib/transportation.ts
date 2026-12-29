@@ -156,39 +156,242 @@ export function getVerificationBadge(status: TransportVerificationStatus): {
   }
 }
 
+export type CebuTransportCorridor =
+  | "metro_cebu"
+  | "mactan_island"
+  | "south_cebu"
+  | "north_cebu"
+  | "cebu_islands";
+
+const MACTAN_LGUS = new Set(["lapu-lapu-city", "cordova"]);
+const SOUTH_CEBU_LGUS = new Set([
+  "carcar-city", "naga-city", "san-fernando", "sibonga", "argao", "dalaguete",
+  "alcoy", "boljoon", "oslob", "santander", "samboan", "ginatilan", "malabuyoc",
+  "alegria", "badian", "moalboal", "ronda", "dumanjug", "barili", "aloguinsan",
+]);
+const NORTH_CEBU_LGUS = new Set([
+  "danao-city", "compostela", "carmen", "catmon", "sogod", "borbon", "tabogon",
+  "bogo-city", "medellin", "daanbantayan", "san-remigio", "tabuelan", "tuburan",
+  "asturias", "balamban", "toledo-city",
+]);
+const ISLAND_CEBU_LGUS = new Set([
+  "bantayan", "santa-fe", "madridejos", "san-francisco", "poro", "tudela", "pilar",
+]);
+
 /**
- * Generates safe, honestly labeled pending_verification route scaffolds
- * (Private Vehicle / Taxi via Google Maps) for major Cebu hubs without
- * inventing public jeepney route numbers, fares, or travel durations.
+ * Classifies a Cebu city/municipality into its real-world Cebu transport corridor
+ * so different destinations receive genuinely different, relevant transport modes
+ * and starting hubs (never reusing identical templates across unrelated areas).
+ */
+export function resolveCebuCorridor(lguSlugOrName: string): CebuTransportCorridor {
+  const slug = lguSlugOrName
+    .trim()
+    .toLowerCase()
+    .replace(/,?\s*cebu$/i, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  if (ISLAND_CEBU_LGUS.has(slug)) return "cebu_islands";
+  if (MACTAN_LGUS.has(slug) || slug === "lapu-lapu") return "mactan_island";
+  if (SOUTH_CEBU_LGUS.has(slug)) return "south_cebu";
+  if (NORTH_CEBU_LGUS.has(slug)) return "north_cebu";
+  return "metro_cebu";
+}
+
+/**
+ * Generates corridor-aware, route-specific starter transportation options
+ * based on the destination's actual Cebu LGU (Metro Cebu, Mactan Island,
+ * South Cebu via South Bus Terminal, North Cebu via North Bus Terminal, or
+ * Cebu Island Municipalities via North Bus + Ferry).
+ * Never invents jeepney route numbers, fares, or travel durations.
  */
 export function buildInitialHubRoutes(params: {
   destinationName: string;
   lguName: string;
+  lguSlug?: string;
   startingPoints?: string[];
   latitude?: number | null;
   longitude?: number | null;
 }): Array<Omit<TransportationRoute, "id" | "listingId">> {
-  const hubs = params.startingPoints?.length
-    ? params.startingPoints
-    : ["SM City Cebu", "Cebu IT Park", "Ayala Center Cebu"];
+  const corridor = resolveCebuCorridor(params.lguSlug || params.lguName);
 
-  return hubs.map((hub) => {
+  const corridorSpecs: Record<
+    CebuTransportCorridor,
+    Array<{
+      hub: string;
+      type: string;
+      mode: "driving" | "transit";
+      boarding: string;
+      steps: string[];
+    }>
+  > = {
+    metro_cebu: [
+      {
+        hub: "SM City Cebu",
+        type: "modern_jeepney",
+        mode: "transit",
+        boarding: "SM City Cebu PUJ / Modern Jeepney Terminal",
+        steps: [
+          `Proceed to the SM City Cebu public transport terminal and check the verified route serving ${params.destinationName} (${params.lguName}).`,
+          "Confirm the nearest drop-off landmark with the conductor before boarding.",
+        ],
+      },
+      {
+        hub: "Cebu IT Park",
+        type: "taxi",
+        mode: "driving",
+        boarding: "Cebu IT Park Transport Terminal / Ride-hailing pickup",
+        steps: [
+          `Book a Grab or metered taxi from Cebu IT Park to ${params.destinationName} in ${params.lguName}.`,
+          "Follow the Google Maps driving route for live Metro Cebu traffic conditions.",
+        ],
+      },
+      {
+        hub: "Ayala Center Cebu",
+        type: "private_car",
+        mode: "driving",
+        boarding: "Ayala Center Cebu",
+        steps: [
+          `Drive from Ayala Center Cebu toward ${params.destinationName} (${params.lguName}) using the Google Maps navigation link.`,
+          "Check parking availability near the destination before arrival.",
+        ],
+      },
+    ],
+    mactan_island: [
+      {
+        hub: "SM City Cebu",
+        type: "public_bus",
+        mode: "transit",
+        boarding: "SM City Cebu MyBus / Mactan-bound Terminal",
+        steps: [
+          `From SM City Cebu, take a Mactan-bound bus or modern jeepney crossing to ${params.lguName}.`,
+          `Transfer to a local tricycle, taxi, or Grab to reach ${params.destinationName}.`,
+        ],
+      },
+      {
+        hub: "Mactan-Cebu International Airport",
+        type: "taxi",
+        mode: "driving",
+        boarding: "MCIA Arrivals Taxi / Grab Pickup Bay",
+        steps: [
+          `Take an airport taxi or Grab from Mactan-Cebu International Airport directly to ${params.destinationName} in ${params.lguName}.`,
+        ],
+      },
+      {
+        hub: "Cebu IT Park",
+        type: "private_car",
+        mode: "driving",
+        boarding: "Cebu IT Park",
+        steps: [
+          `Drive from Cebu IT Park to ${params.destinationName} (${params.lguName}) via Marcelo Fernan Bridge, Mactan-Mandaue Bridge, or CCLEX depending on traffic.`,
+        ],
+      },
+    ],
+    south_cebu: [
+      {
+        hub: "Cebu South Bus Terminal",
+        type: "ceres_bus",
+        mode: "transit",
+        boarding: "Cebu South Bus Terminal (N. Bacalso Ave, Cebu City)",
+        steps: [
+          `Go to Cebu South Bus Terminal and board a south-bound Ceres Bus serving ${params.lguName}.`,
+          `Inform the conductor to drop you off at the nearest verified stop for ${params.destinationName}.`,
+        ],
+      },
+      {
+        hub: "Cebu South Bus Terminal",
+        type: "v_hire",
+        mode: "transit",
+        boarding: "South-bound V-Hire Terminal",
+        steps: [
+          `Check available V-Hire vans bound for ${params.lguName} for a faster point-to-point trip.`,
+          `Arrange a local tricycle or habal-habal from the ${params.lguName} town center to ${params.destinationName} if needed.`,
+        ],
+      },
+      {
+        hub: "Cebu City",
+        type: "private_car",
+        mode: "driving",
+        boarding: "Cebu City",
+        steps: [
+          `Drive south from Cebu City to ${params.destinationName} in ${params.lguName} via the Cebu South Coastal Road / Natalio Bacalso Highway.`,
+        ],
+      },
+    ],
+    north_cebu: [
+      {
+        hub: "Cebu North Bus Terminal",
+        type: "ceres_bus",
+        mode: "transit",
+        boarding: "Cebu North Bus Terminal (SM City Cebu area)",
+        steps: [
+          `Go to Cebu North Bus Terminal and board a north-bound Ceres Bus serving ${params.lguName}.`,
+          `Inform the conductor to drop you off at the nearest verified stop for ${params.destinationName}.`,
+        ],
+      },
+      {
+        hub: "Cebu North Bus Terminal",
+        type: "v_hire",
+        mode: "transit",
+        boarding: "North-bound V-Hire Terminal",
+        steps: [
+          `Check available V-Hire vans bound for ${params.lguName}, then take local transport to ${params.destinationName} if off the main highway.`,
+        ],
+      },
+      {
+        hub: "Cebu City",
+        type: "private_car",
+        mode: "driving",
+        boarding: "Cebu City",
+        steps: [
+          `Drive north from Cebu City to ${params.destinationName} in ${params.lguName} via Cebu North Road using Google Maps navigation.`,
+        ],
+      },
+    ],
+    cebu_islands: [
+      {
+        hub: "Cebu North Bus Terminal",
+        type: "ferry",
+        mode: "transit",
+        boarding: "Cebu North Bus Terminal → Connecting Cebu Port (Hagnaya / Danao)",
+        steps: [
+          `Take a north-bound bus or van from Cebu North Bus Terminal to the connecting port serving ${params.lguName}.`,
+          `Board a verified passenger ferry to ${params.lguName}, then take a local tricycle or motorcycle to ${params.destinationName}.`,
+        ],
+      },
+      {
+        hub: "Cebu City",
+        type: "private_vehicle",
+        mode: "driving",
+        boarding: "Cebu City",
+        steps: [
+          `Drive to the connecting RORO port for ${params.lguName} and check current ferry schedules before departure.`,
+        ],
+      },
+    ],
+  };
+
+  const specs = corridorSpecs[corridor];
+  const filteredSpecs = params.startingPoints?.length
+    ? specs.filter((s) => params.startingPoints?.includes(s.hub))
+    : specs;
+  const activeSpecs = filteredSpecs.length > 0 ? filteredSpecs : specs;
+
+  return activeSpecs.map((spec) => {
     const { directionsUrl } = buildGoogleMapsUrls({
       destinationName: params.destinationName,
       lguName: params.lguName,
-      startingPoint: hub,
+      startingPoint: spec.hub,
       latitude: params.latitude,
       longitude: params.longitude,
-      travelMode: "driving",
+      travelMode: spec.mode,
     });
 
     return {
-      startingPoint: hub,
-      transportationType: "taxi",
-      directions: [
-        `Open Google Maps directions from ${hub} to ${params.destinationName} (${params.lguName}, Cebu).`,
-        "Confirm the exact drop-off point and fare with your driver before departing.",
-      ],
+      startingPoint: spec.hub,
+      transportationType: spec.type,
+      boardingLocation: spec.boarding,
+      directions: spec.steps,
       googleMapsUrl: directionsUrl,
       verificationStatus: "pending_verification",
       isManuallyVerified: false,

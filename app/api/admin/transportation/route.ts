@@ -146,23 +146,24 @@ export async function POST(request: Request) {
 
     const listingRow = await db
       .prepare(
-        `SELECT l.title, loc.name AS lgu_name
+        `SELECT l.title, loc.name AS lgu_name, loc.slug AS lgu_slug
          FROM listings l
          JOIN locations loc ON loc.psgc_code = l.lgu_psgc_code
          WHERE l.id = ? LIMIT 1`
       )
       .bind(listingId)
-      .first<{ title: string; lgu_name: string }>();
+      .first<{ title: string; lgu_name: string; lgu_slug: string }>();
 
     if (!listingRow) {
       return NextResponse.json({ ok: false, message: "Listing not found." }, { status: 404 });
     }
 
-    // Auto-generate safe Google Maps hub scaffolds without overwriting manually verified routes
+    // Auto-generate corridor-aware Google Maps hub routes without overwriting manually verified routes
     if (body.action === "auto_generate") {
       const generated = buildInitialHubRoutes({
         destinationName: listingRow.title,
         lguName: listingRow.lgu_name,
+        lguSlug: listingRow.lgu_slug,
         startingPoints: body.startingPoints,
       });
 
@@ -182,13 +183,14 @@ export async function POST(request: Request) {
         await db
           .prepare(
             `INSERT INTO transportation_routes
-              (listing_id, starting_point, transportation_type, directions_json, google_maps_url, verification_status, is_manually_verified)
-             VALUES (?, ?, ?, ?, ?, 'pending_verification', 0)`
+              (listing_id, starting_point, transportation_type, boarding_location, directions_json, google_maps_url, verification_status, is_manually_verified)
+             VALUES (?, ?, ?, ?, ?, ?, 'pending_verification', 0)`
           )
           .bind(
             listingId,
             route.startingPoint,
             route.transportationType,
+            route.boardingLocation ?? null,
             JSON.stringify(route.directions),
             route.googleMapsUrl ?? null
           )
