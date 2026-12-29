@@ -403,3 +403,34 @@ export async function PATCH(request: Request) {
     );
   }
 }
+
+export async function DELETE(request: Request) {
+  const admin = await requireAdmin();
+  if (!admin) {
+    return NextResponse.json({ ok: false, message: "Unauthorized." }, { status: 401 });
+  }
+
+  const db = (await getAuthD1()) as unknown as D1ExtendedDatabase | null;
+  if (!db) {
+    return NextResponse.json(
+      { ok: false, message: "Cloudflare D1 is not bound yet." },
+      { status: 503 }
+    );
+  }
+
+  const url = new URL(request.url);
+  const id = Number(url.searchParams.get("id"));
+  if (!Number.isInteger(id) || id <= 0) {
+    return NextResponse.json({ ok: false, message: "Valid listing ID is required." }, { status: 400 });
+  }
+
+  try {
+    await db.prepare("DELETE FROM listings WHERE id = ?").bind(id).run();
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      { ok: false, message: "Failed to delete listing." },
+      { status: 500 }
+    );
+  }
+}

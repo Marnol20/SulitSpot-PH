@@ -145,6 +145,18 @@ export function AdminModerationPanel() {
     await loadData();
   }
 
+  async function handleDeleteListing(item: AdminListingItem) {
+    const confirmed = window.confirm(
+      `Permanently delete "${item.title}"? This also removes its saved routes and cannot be undone. (Tip: use "Archived" if you just want to hide it.)`
+    );
+    if (!confirmed) return;
+
+    await fetch(`/api/admin/listings?id=${item.id}`, { method: "DELETE" });
+    if (editingId === item.id) setEditingId(null);
+    if (routesListingId === item.id) setRoutesListingId(null);
+    await loadData();
+  }
+
   async function handleRunRotation() {
     setRunningRotation(true);
     setRotationMessage(null);
@@ -899,6 +911,13 @@ export function AdminModerationPanel() {
                         <option value="expired">Expired</option>
                         <option value="archived">Archived</option>
                       </select>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteListing(item)}
+                        className="btn-press rounded-lg border border-coral-border bg-coral-soft px-2.5 py-1.5 text-xs font-semibold text-coral-text hover:bg-coral-border/60"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
 
