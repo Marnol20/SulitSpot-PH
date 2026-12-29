@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DataSourcesPanel } from "@/components/DataSourcesPanel";
 import {
   exportRowsToCsv,
   parseCsvText,
@@ -151,6 +152,8 @@ export function BulkUploadStudio({ onImportComplete }: BulkUploadStudioProps) {
 
   return (
     <div className="space-y-5">
+      <DataSourcesPanel />
+
       {/* Upload & Paste Card */}
       <div className="rounded-2xl border border-border-island bg-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
