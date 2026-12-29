@@ -6,6 +6,7 @@ import { RevealOnScroll } from "@/components/RevealOnScroll";
 import { SampleListingCard } from "@/components/SampleListingCard";
 import { DISCOVERY_CATEGORIES, FEATURED_CATEGORIES } from "@/lib/categories";
 import { CEBU_LGUS } from "@/lib/cebu-lgus";
+import { getManilaDailyTheme } from "@/lib/daily-rotation";
 import { SAMPLE_LISTINGS } from "@/lib/sample-listings";
 
 const FEATURED_LGUS = [
@@ -41,6 +42,7 @@ const HOW_IT_WORKS_STEPS = [
 ];
 
 export default function HomePage() {
+  const dailyTheme = getManilaDailyTheme();
   const hucCount = CEBU_LGUS.filter((l) => l.type === "highly_urbanized_city").length;
   const componentCityCount = CEBU_LGUS.filter((l) => l.type === "component_city").length;
   const municipalityCount = CEBU_LGUS.filter((l) => l.type === "municipality").length;
@@ -303,14 +305,13 @@ export default function HomePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-seaglass-text uppercase">
-              Compare Experiences
+              {dailyTheme.badge}
             </p>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ocean sm:text-3xl">
-              Clear Listings &amp; Transparent Package Prices
+              {dailyTheme.headline}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-forest-secondary sm:text-base">
-              See how verified Cebu places and side-by-side package prices appear on
-              SulitSpot PH.
+              {dailyTheme.subtext}
             </p>
           </div>
           <span className="inline-flex w-fit items-center rounded-full border border-status-warning-border bg-status-warning-bg px-3 py-1 text-xs font-medium text-status-warning">

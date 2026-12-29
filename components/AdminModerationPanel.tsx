@@ -26,10 +26,25 @@ interface AdminListingItem {
   lgu_name: string | null;
 }
 
+interface RotationRunItem {
+  id: number;
+  rotation_date: string;
+  triggered_by: string;
+  status: string;
+  selected_count: number;
+  error_message: string | null;
+  executed_at: string;
+}
+
 export function AdminModerationPanel() {
-  const [tab, setTab] = useState<"submissions" | "listings">("submissions");
+  const [tab, setTab] = useState<"submissions" | "listings" | "rotation">("submissions");
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [listings, setListings] = useState<AdminListingItem[]>([]);
+  const [rotationEnabled, setRotationEnabled] = useState(true);
+  const [rotationRuns, setRotationRuns] = useState<RotationRunItem[]>([]);
+  const [rotationThemeBadge, setRotationThemeBadge] = useState("Daily Picks · Cebu");
+  const [rotationMessage, setRotationMessage] = useState<string | null>(null);
+  const [runningRotation, setRunningRotation] = useState(false);
   const [dbConnected, setDbConnected] = useState(true);
   const [loading, setLoading] = useState(true);
 
@@ -45,9 +60,10 @@ export function AdminModerationPanel() {
   async function loadData() {
     setLoading(true);
     try {
-      const [subRes, listRes] = await Promise.all([
+      const [subRes, listRes, rotRes] = await Promise.all([
         fetch("/api/admin/submissions"),
         fetch("/api/admin/listings"),
+        fetch("/api/admin/rotation"),
       ]);
       const subData = (await subRes.json()) as {
         submissions?: SubmissionItem[];
@@ -57,8 +73,16 @@ export function AdminModerationPanel() {
         listings?: AdminListingItem[];
         dbConnected?: boolean;
       };
+      const rotData = (await rotRes.json()) as {
+        isEnabled?: boolean;
+        runs?: RotationRunItem[];
+        theme?: { badge?: string };
+      };
       setSubmissions(subData.submissions ?? []);
       setListings(listData.listings ?? []);
+      setRotationEnabled(rotData.isEnabled ?? true);
+      setRotationRuns(rotData.runs ?? []);
+      if (rotData.theme?.badge) setRotationThemeBadge(rotData.theme.badge);
       setDbConnected(Boolean(subData.dbConnected || listData.dbConnected));
     } finally {
       setLoading(false);
@@ -85,6 +109,37 @@ export function AdminModerationPanel() {
       body: JSON.stringify({ id, status }),
     });
     await loadData();
+  }
+
+  async function handleRunRotation() {
+    setRunningRotation(true);
+    setRotationMessage(null);
+    try {
+      const res = await fetch("/api/admin/rotation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "run" }),
+      });
+      const data = (await res.json()) as { message?: string };
+      setRotationMessage(data.message ?? "Rotation finished.");
+      await loadData();
+    } finally {
+      setRunningRotation(false);
+    }
+  }
+
+  async function handleToggleRotation() {
+    const next = !rotationEnabled;
+    const res = await fetch("/api/admin/rotation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "toggle", isEnabled: next }),
+    });
+    const data = (await res.json()) as { ok?: boolean; message?: string };
+    if (data.ok) {
+      setRotationEnabled(next);
+      setRotationMessage(data.message ?? null);
+    }
   }
 
   async function handleCreateListing(event: FormEvent<HTMLFormElement>) {
@@ -153,10 +208,94 @@ export function AdminModerationPanel() {
         >
           Curated Listings ({listings.length})
         </button>
+        <button
+          type="button"
+          onClick={() => setTab("rotation")}
+          className={`btn-press rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${
+            tab === "rotation"
+              ? "bg-ocean text-white"
+              : "border border-border-island bg-surface text-ocean hover:bg-sand-subtle"
+          }`}
+        >
+          Daily Rotation
+        </button>
       </div>
 
       {loading ? (
         <p className="text-sm text-forest-secondary">Loading admin records...</p>
+      ) : tab === "rotation" ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-island bg-surface p-5">
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-seaglass-text uppercase">
+                {rotationThemeBadge} · Asia/Manila (PHT)
+              </p>
+              <h2 className="mt-1 text-base font-bold text-ocean">
+                Automated Daily Content Rotation
+              </h2>
+              <p className="mt-1 text-xs text-forest-secondary">
+                Status:{" "}
+                <strong className="text-ocean">
+                  {rotationEnabled ? "Enabled (12:05 AM PHT)" : "Paused"}
+                </strong>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleToggleRotation}
+                className="btn-press rounded-xl border border-border-strong bg-cream px-4 py-2 text-xs font-semibold text-ocean hover:bg-sand-subtle"
+              >
+                {rotationEnabled ? "Pause Rotation" : "Enable Rotation"}
+              </button>
+              <button
+                type="button"
+                disabled={runningRotation}
+                onClick={handleRunRotation}
+                className="btn-press rounded-xl bg-gold px-4 py-2 text-xs font-bold text-ocean hover:bg-gold-hover disabled:opacity-70"
+              >
+                {runningRotation ? "Rotating..." : "Run Rotation Now"}
+              </button>
+            </div>
+          </div>
+
+          {rotationMessage && (
+            <p className="rounded-xl border border-seaglass-border bg-seaglass-soft px-4 py-2.5 text-xs font-medium text-seaglass-text">
+              {rotationMessage}
+            </p>
+          )}
+
+          <div className="rounded-2xl border border-border-island bg-surface p-5">
+            <h3 className="text-sm font-bold text-ocean">Recent Execution History</h3>
+            {rotationRuns.length === 0 ? (
+              <p className="mt-2 text-xs text-forest-secondary">
+                No rotation runs logged yet. Click &ldquo;Run Rotation Now&rdquo; to test.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {rotationRuns.map((run) => (
+                  <div
+                    key={run.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sand bg-cream px-3.5 py-2.5 text-xs"
+                  >
+                    <div>
+                      <span className="font-semibold text-ocean">{run.rotation_date}</span>{" "}
+                      <span className="text-forest-muted">({run.triggered_by})</span>
+                      {run.error_message && (
+                        <p className="mt-0.5 text-[11px] text-forest-secondary">
+                          {run.error_message}
+                        </p>
+                      )}
+                    </div>
+                    <span className="rounded-full bg-seaglass-soft px-2.5 py-0.5 font-semibold text-seaglass-text">
+                      {run.status} · {run.selected_count} selected
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       ) : tab === "submissions" ? (
         submissions.length === 0 ? (
           <div className="rounded-2xl border border-border-island bg-surface p-8 text-center">
