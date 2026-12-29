@@ -38,7 +38,7 @@ export async function GET() {
     const res = await db
       .prepare(
         `SELECT l.id, l.slug, l.title, l.status, l.verification_status, l.last_verified_at,
-                l.price_min_centavos, l.price_max_centavos, l.source_url,
+                l.price_min_centavos, l.price_max_centavos, l.source_url, l.publish_at,
                 c.name AS category_name, loc.name AS lgu_name
          FROM listings l
          LEFT JOIN categories c ON c.id = l.category_id
@@ -70,6 +70,18 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as {
+      items?: Array<{
+        title?: string;
+        categorySlug?: string;
+        lguSlug?: string;
+        description?: string;
+        address?: string;
+        priceMinPhp?: number;
+        priceMaxPhp?: number;
+        sourceUrl?: string;
+        status?: string;
+        publishAt?: string;
+      }>;
       title?: string;
       categorySlug?: string;
       lguSlug?: string;
@@ -79,7 +91,93 @@ export async function POST(request: Request) {
       priceMaxPhp?: number;
       sourceUrl?: string;
       status?: string;
+      publishAt?: string;
     };
+
+    // Bulk JSON import support (for queuing verified Cebu listings with scheduled publish_at dates)
+    if (Array.isArray(body.items)) {
+      let importedCount = 0;
+      let skippedCount = 0;
+
+      for (const item of body.items.slice(0, 50)) {
+        const title = (item.title ?? "").trim();
+        const description = (item.description ?? "").trim();
+        const categorySlug = (item.categorySlug ?? "").trim();
+        const lguSlug = (item.lguSlug ?? "").trim();
+
+        if (title.length < 2 || description.length < 10 || !categorySlug || !lguSlug) {
+          skippedCount++;
+          continue;
+        }
+
+        const catRow = await db
+          .prepare("SELECT id FROM categories WHERE slug = ? LIMIT 1")
+          .bind(categorySlug)
+          .first<{ id: number }>();
+        const locRow = await db
+          .prepare("SELECT psgc_code FROM locations WHERE slug = ? LIMIT 1")
+          .bind(lguSlug)
+          .first<{ psgc_code: string }>();
+
+        if (!catRow || !locRow) {
+          skippedCount++;
+          continue;
+        }
+
+        const slug = `${slugify(title)}-${Date.now().toString(36)}-${importedCount}`;
+        const priceMinCentavos =
+          typeof item.priceMinPhp === "number" && item.priceMinPhp >= 0
+            ? Math.round(item.priceMinPhp * 100)
+            : null;
+        const priceMaxCentavos =
+          typeof item.priceMaxPhp === "number" && item.priceMaxPhp >= 0
+            ? Math.round(item.priceMaxPhp * 100)
+            : null;
+        const publishAt =
+          typeof item.publishAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.publishAt.trim())
+            ? item.publishAt.trim()
+            : null;
+        const status =
+          item.status === "published" || item.status === "archived" || item.status === "expired"
+            ? item.status
+            : "draft";
+        const sourceUrl = (item.sourceUrl ?? "").trim() || null;
+        const verificationStatus = sourceUrl ? "verified" : "unverified";
+        const lastVerifiedAt = sourceUrl ? new Date().toISOString() : null;
+
+        await db
+          .prepare(
+            `INSERT INTO listings
+              (slug, title, category_id, lgu_psgc_code, description, address, price_min_centavos, price_max_centavos, source_url, verification_status, last_verified_at, status, publish_at, is_sample)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+          )
+          .bind(
+            slug,
+            title,
+            catRow.id,
+            locRow.psgc_code,
+            description,
+            (item.address ?? "").trim() || null,
+            priceMinCentavos,
+            priceMaxCentavos,
+            sourceUrl,
+            verificationStatus,
+            lastVerifiedAt,
+            status,
+            publishAt
+          )
+          .run();
+
+        importedCount++;
+      }
+
+      return NextResponse.json({
+        ok: true,
+        importedCount,
+        skippedCount,
+        message: `Imported ${importedCount} listings${skippedCount > 0 ? ` (${skippedCount} skipped)` : ""}.`,
+      });
+    }
 
     const title = (body.title ?? "").trim();
     const description = (body.description ?? "").trim();
@@ -130,12 +228,16 @@ export async function POST(request: Request) {
     const sourceUrl = (body.sourceUrl ?? "").trim() || null;
     const verificationStatus = sourceUrl ? "verified" : "unverified";
     const lastVerifiedAt = sourceUrl ? new Date().toISOString() : null;
+    const publishAt =
+      typeof body.publishAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.publishAt.trim())
+        ? body.publishAt.trim()
+        : null;
 
     await db
       .prepare(
         `INSERT INTO listings
-          (slug, title, category_id, lgu_psgc_code, description, address, price_min_centavos, price_max_centavos, source_url, verification_status, last_verified_at, status, is_sample)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+          (slug, title, category_id, lgu_psgc_code, description, address, price_min_centavos, price_max_centavos, source_url, verification_status, last_verified_at, status, publish_at, is_sample)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
       )
       .bind(
         slug,
@@ -149,7 +251,8 @@ export async function POST(request: Request) {
         sourceUrl,
         verificationStatus,
         lastVerifiedAt,
-        status
+        status,
+        publishAt
       )
       .run();
 

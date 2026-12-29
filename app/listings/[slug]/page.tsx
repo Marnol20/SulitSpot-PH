@@ -26,11 +26,13 @@ export async function generateMetadata({
 
 export default async function ListingDetailPage({ params }: ListingDetailPageProps) {
   const { slug } = await params;
-  const { listing } = await getListingBySlug(slug);
+  const { listing, source } = await getListingBySlug(slug);
 
   if (!listing) {
     notFound();
   }
+
+  const isSample = source === "sample-fallback";
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
@@ -41,10 +43,12 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
         &larr; Back to Explore
       </Link>
 
-      <div className="mt-5 rounded-2xl border border-status-warning-border bg-status-warning-bg px-4 py-3 text-xs text-status-warning">
-        <strong>Sample Preview:</strong> This is an example listing showing how place
-        details and package prices appear. It is not a real business or event.
-      </div>
+      {isSample && (
+        <div className="mt-5 rounded-2xl border border-status-warning-border bg-status-warning-bg px-4 py-3 text-xs text-status-warning">
+          <strong>Sample Preview:</strong> This is an example listing showing how place
+          details and package prices appear. It is not a real business or event.
+        </div>
+      )}
 
       <article className="mt-6 rounded-2xl border border-border-island bg-surface p-6 shadow-xs sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -70,7 +74,7 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
         <dl className="mt-6 grid gap-4 border-y border-sand py-5 sm:grid-cols-3">
           <div>
             <dt className="text-xs font-semibold tracking-wider text-forest-muted uppercase">
-              Sample Price Info
+              {isSample ? "Sample Price Info" : "Price Info"}
             </dt>
             <dd className="mt-1 text-sm font-semibold text-ocean">
               {listing.priceNote}
@@ -88,7 +92,11 @@ export default async function ListingDetailPage({ params }: ListingDetailPagePro
             <dt className="text-xs font-semibold tracking-wider text-forest-muted uppercase">
               Verification Status
             </dt>
-            <dd className="mt-1 text-sm font-medium text-status-warning">
+            <dd
+              className={`mt-1 text-sm font-medium ${
+                isSample ? "text-status-warning" : "text-seaglass-text"
+              }`}
+            >
               {listing.verificationLabel}
             </dd>
           </div>

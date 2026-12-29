@@ -381,6 +381,20 @@ export async function runDailyRotation(
       // Proceed safely if rotation_locks table is not yet migrated in a local env
     }
 
+    // Auto-publish any scheduled draft listings whose publish_at date (Asia/Manila) is due
+    try {
+      await db
+        .prepare(
+          `UPDATE listings
+           SET status = 'published', updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+           WHERE status = 'draft' AND publish_at IS NOT NULL AND publish_at <= ?`
+        )
+        .bind(rotationDate)
+        .run();
+    } catch {
+      // Graceful fallback if publish_at column is not yet migrated in an older local DB
+    }
+
     const eligibleRes = await db
       .prepare(
         `SELECT l.id, l.title AS name, c.slug AS category_slug, l.lgu_psgc_code, l.verification_status
